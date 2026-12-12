@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Neuschnee</title>
-<meta name="claude:search" content="Eine Web-App für das iPhone, die Neuschnee und Schneefall für ausgewählte Gebiete in den Alpen aus Wettermodellen berechnet und mit animiertem Schneefall darstellt. Zu jedem Gebiet zeigt sie Neuschnee der letzten und kommenden Tage, eine Stundengrafik, eine 7-Tage-Prognose und die Lawinenwarnstufe. Gestaltung: nachtblau mit fallenden Schneeflocken und Bergsilhouette, ähnlich einer Schneebericht- oder Ski-Wetter-App.">
+<meta name="claude:search" content="Eine Web-App für das iPhone, die Neuschnee und Schneefall für ausgewählte Gebiete in den Alpen aus Wettermodellen und Messstationen berechnet und mit animiertem Schneefall darstellt. Zu jedem Gebiet zeigt sie Neuschnee der letzten und kommenden Tage, eine Niederschlagsgrafik, eine 7-Tage-Prognose und die Lawinenwarnstufe. Gestaltung: nachtblau mit fallenden Schneeflocken und einer aus Höhendaten gerenderten Bergkette, ähnlich einer Schneebericht- oder Ski-Wetter-App.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a1628">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -17,10 +17,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE: ruhig, präzise, wie eine Bergstation-Anzeigetafel in der Nacht.
-   IDEA: Schneepegel – jedes Gebiet ist eine Messtafel, der Himmel darüber schneit so stark wie es tatsächlich schneit.
-   PICTURE: Vollflächiger Schneefall über einer geschichteten Bergsilhouette, darin die große Neuschnee-Zahl.
+   IDEA: Schneepegel – jedes Gebiet ist eine Messtafel, die Berge darüber tragen so viel Schnee, wie tatsächlich liegt.
+   PICTURE: Aus echten Höhendaten gerendertes Chiemsee-Panorama mit der Kampenwand in der Mitte, Schneegrenze aus den Daten.
    COLOUR and TYPE: Nachtblau, Schneeweiß, Eisblau als Akzent; EAWS-Farben nur für Lawinenstufen. Barlow Condensed für Zahlen, Barlow für Text.
-   LAYOUT: Hero mit Status und größter Zahl, darunter Gebietstafeln (1 Spalte am Handy, 2 ab 720px), Einstellungen, Methode, Quellen. */
+   LAYOUT: Status und größte Zahl, darunter das Bergpanorama, darunter Prognosezeile, dann Gebietstafeln mit eigener Bergkulisse. */
 :root{color-scheme:dark;--bg:#0a1628;--bg2:#10223b;--card:#132a47;--line:#24405f;--ink:#eef4fb;--mute:#9db2c9;--ice:#8fd8ff;--warm:#ffd27a;--safe-b:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%;scroll-padding-top:72px}
@@ -35,8 +35,9 @@ a{color:var(--ice)}
 <body>
 
 <style>
-.hero{position:relative;padding:calc(env(safe-area-inset-top,0px) + 28px) max(5vw,18px) 0;background:linear-gradient(180deg,#06101f 0%,#0b1b33 55%,var(--bg) 100%);overflow:hidden}
-.top{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:1240px;margin:0 auto}
+.hero{position:relative;padding:calc(env(safe-area-inset-top,0px) + 28px) 0 0;background:linear-gradient(180deg,#06101f 0%,#0b1b33 70%,var(--bg) 100%);overflow:hidden}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(5vw,18px)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .brand{font:600 15px/1 Barlow,sans-serif;letter-spacing:.02em;color:var(--mute);display:flex;align-items:center;gap:8px}
 .brand svg{width:18px;height:18px}
 .iconbtn{width:44px;height:44px;border-radius:22px;border:1px solid var(--line);background:rgba(255,255,255,.04);display:grid;place-items:center;cursor:pointer}
@@ -44,7 +45,7 @@ a{color:var(--ice)}
 .iconbtn svg{width:20px;height:20px}
 .iconbtn.busy svg{animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
-.status{max-width:1240px;margin:22px auto 0;position:relative;z-index:2}
+.status{margin-top:22px;position:relative;z-index:2}
 .status h1{font:700 clamp(40px,9vw,64px)/1.02 "Barlow Condensed",sans-serif;margin:0;text-wrap:balance}
 .status p{margin:10px 0 0;color:var(--mute);max-width:56ch}
 .big{display:flex;align-items:baseline;gap:10px;margin-top:18px}
@@ -53,49 +54,56 @@ a{color:var(--ice)}
 .big small{display:block;font:500 16px/1.3 Barlow,sans-serif;color:var(--mute)}
 .hero.alarm .big b{color:#fff;text-shadow:0 0 28px rgba(143,216,255,.7)}
 .hero.alarm h1{color:#fff}
-.pill{display:inline-flex;align-items:center;gap:6px;border-radius:16px;padding:5px 12px;font:600 14px/1.4 Barlow,sans-serif;background:rgba(143,216,255,.14);color:var(--ice);margin-top:14px}
-.hero.alarm .pill{background:#fff;color:#0a1628}
-.ridge{display:block;width:100%;height:clamp(110px,22vw,220px);margin-top:-10px}
-.meta{max-width:1240px;margin:0 auto;padding:0 max(5vw,18px);color:var(--mute);font-size:13px;display:flex;flex-wrap:wrap;gap:4px 14px;position:relative;top:-6px}
-.warn{max-width:1240px;margin:6px auto 0;padding:10px 14px;border-radius:12px;background:rgba(255,210,122,.12);color:var(--warm);font-size:14px}
+.warn{margin:10px 0 0;padding:10px 14px;border-radius:12px;background:rgba(255,210,122,.12);color:var(--warm);font-size:14px}
 .warn:empty{display:none}
+.pano{position:relative;height:clamp(180px,40vw,340px);margin-top:10px}
+.pano canvas,.pano svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.pano canvas{opacity:0;transition:opacity .8s}
+.pano.ready canvas{opacity:1}
+.pano.ready svg{opacity:0;transition:opacity .8s}
+.pano::after{content:"";position:absolute;left:0;right:0;bottom:0;height:40px;background:linear-gradient(transparent,var(--bg));pointer-events:none}
+.pano figcaption{position:absolute;right:max(5vw,18px);bottom:8px;z-index:2;font-size:12px;color:rgba(238,244,251,.6)}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:16px;padding:6px 12px;font:600 14px/1.4 Barlow,sans-serif;background:rgba(143,216,255,.14);color:var(--ice);margin:6px 0 0}
+.hero.alarm .pill{background:#fff;color:#0a1628}
+.meta{color:var(--mute);font-size:13px;display:flex;flex-wrap:wrap;gap:4px 14px;padding:10px 0 0}
 </style>
 <header class="hero" id="hero">
-  <div class="top">
-    <div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9 3.5l3 2.5 3-2.5M9 20.5l3-2.5 3 2.5"/></svg>Neuschnee</div>
-    <button class="iconbtn" id="refresh" aria-label="Daten aktualisieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg></button>
+  <div class="wrap">
+    <div class="top">
+      <div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9 3.5l3 2.5 3-2.5M9 20.5l3-2.5 3 2.5"/></svg>Neuschnee</div>
+      <button class="iconbtn" id="refresh" aria-label="Daten aktualisieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg></button>
+    </div>
+    <div class="status">
+      <h1 id="headline">Daten werden geladen</h1>
+      <p id="subline">Modellwerte von GeoSphere Austria, DWD und ECMWF werden abgerufen und mit Messstationen abgeglichen.</p>
+      <div class="big" id="big" hidden><b class="num" id="bigNum">–</b><span>cm<small id="bigLbl"></small></span></div>
+      <div class="warn" id="warn"></div>
+    </div>
   </div>
-  <div class="status">
-    <h1 id="headline">Daten werden geladen</h1>
-    <p id="subline">Modellwerte von GeoSphere Austria, DWD und ECMWF werden abgerufen.</p>
-    <div class="big" id="big" hidden><b class="num" id="bigNum">–</b><span>cm<small id="bigLbl"></small></span></div>
+  <figure class="pano" id="pano" style="margin-inline:0;margin-bottom:0">
+    <svg viewBox="0 0 1200 220" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <path fill="#1c3657" d="M0 160 L120 120 L260 140 L420 110 L520 70 L560 58 L575 64 L590 50 L605 60 L620 46 L640 72 L700 100 L820 90 L950 120 L1080 104 L1200 130 V220 H0Z"/>
+      <path fill="#0e2038" d="M0 190 L200 170 L420 186 L640 168 L860 188 L1060 172 L1200 184 V220 H0Z"/>
+    </svg>
+    <canvas id="panoCv" role="img" aria-label="Panorama der Chiemgauer Alpen vom Chiemsee aus, mit der Kampenwand in der Mitte"></canvas>
+    <figcaption id="panoCap">Chiemgauer Alpen vom Chiemsee</figcaption>
+  </figure>
+  <div class="wrap">
     <div class="pill" id="pill" hidden></div>
-    <div class="warn" id="warn"></div>
+    <div class="meta"><span id="stamp">Noch kein Datenstand</span><span>Schwelle <b class="num" id="thrMeta">10</b> cm / 24 h</span></div>
   </div>
-  <svg class="ridge" viewBox="0 0 1200 220" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-    <defs>
-      <linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a4a73"/><stop offset="1" stop-color="#132a47"/></linearGradient>
-      <linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c3657"/><stop offset="1" stop-color="#0e2038"/></linearGradient>
-      <linearGradient id="g3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#132a47"/><stop offset="1" stop-color="#0a1628"/></linearGradient>
-    </defs>
-    <path fill="url(#g1)" d="M0 150 L90 95 L150 120 L240 40 L310 92 L370 70 L455 128 L540 58 L610 18 L690 84 L760 60 L850 118 L930 52 L1010 98 L1080 70 L1200 120 V220 H0Z"/>
-    <path fill="#e9f3ff" opacity=".9" d="M240 40 L270 62 L258 60 L246 70 L232 58 L222 56Z M610 18 L648 48 L632 46 L620 58 L606 44 L590 42Z M930 52 L962 76 L948 74 L936 84 L922 72 L912 70Z"/>
-    <path fill="url(#g2)" d="M0 178 L120 128 L210 160 L330 104 L420 150 L520 118 L640 168 L760 110 L880 156 L990 124 L1100 162 L1200 140 V220 H0Z"/>
-    <path fill="#dbe9f8" opacity=".55" d="M330 104 L352 118 L340 118 L330 126 L318 118 L308 118Z M760 110 L784 126 L770 124 L760 134 L748 124 L736 124Z"/>
-    <path fill="url(#g3)" d="M0 200 L160 170 L300 196 L460 166 L640 200 L820 172 L980 198 L1200 176 V220 H0Z"/>
-  </svg>
 </header>
-<div class="meta"><span id="stamp">Noch kein Datenstand</span><span>Schwelle <b class="num" id="thrMeta">10</b> cm / 24 h</span></div>
 
 <style>
-main{max-width:1240px;margin:0 auto;padding:8px max(5vw,18px) 24px;position:relative;z-index:2}
+main{max-width:1240px;margin:0 auto;padding:16px max(5vw,18px) 24px;position:relative;z-index:2}
 .grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
 @media(min-width:720px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.card{background:linear-gradient(180deg,var(--card),#0f2440);border-radius:20px;padding:18px 18px 8px;position:relative;overflow:hidden}
+.card{background:linear-gradient(180deg,var(--card),#0f2440);border-radius:20px;padding:18px 18px 8px;position:relative;overflow:hidden;isolation:isolate}
+.card>.bgm{position:absolute;left:0;right:0;top:0;height:190px;width:100%;z-index:-1;opacity:.42;-webkit-mask-image:linear-gradient(#000 30%,transparent);mask-image:linear-gradient(#000 30%,transparent);pointer-events:none}
 .card.on{box-shadow:0 0 0 1.5px rgba(255,255,255,.85),0 10px 40px -10px rgba(143,216,255,.45)}
 .card.soon{box-shadow:0 0 0 1px rgba(143,216,255,.5)}
 .ch{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
-.ch h2{font:700 28px/1.05 "Barlow Condensed",sans-serif;margin:0}
+.ch h2{font:700 28px/1.05 "Barlow Condensed",sans-serif;margin:0;text-shadow:0 1px 8px rgba(10,22,40,.6)}
 .ch p{margin:2px 0 0;color:var(--mute);font-size:14px}
 .dng{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:3px;text-decoration:none}
 .lvl{display:inline-flex;align-items:center;gap:6px;border-radius:8px;padding:3px 9px;font:600 14px/1.3 Barlow,sans-serif;color:#111;white-space:nowrap}
@@ -103,7 +111,7 @@ main{max-width:1240px;margin:0 auto;padding:8px max(5vw,18px) 24px;position:rela
 .l0{background:#3a5170;color:var(--ink)}.l1{background:#ccff66}.l2{background:#ffff00}.l3{background:#ff9900}.l4{background:#ff0000;color:#fff}.l5{background:repeating-linear-gradient(45deg,#000 0 6px,#ff0000 6px 12px);color:#fff}
 .dng small{color:var(--mute);font-size:12px;white-space:nowrap}
 .hl{display:flex;align-items:baseline;gap:8px;margin:14px 0 2px}
-.hl b{font:700 64px/.95 "Barlow Condensed",sans-serif}
+.hl b{font:700 64px/.95 "Barlow Condensed",sans-serif;text-shadow:0 2px 12px rgba(10,22,40,.5)}
 .hl span{color:var(--mute);font-size:14px;line-height:1.3}
 .card.on .hl b{text-shadow:0 0 22px rgba(143,216,255,.65)}
 .hl .tag{display:inline-block;border-radius:99px;padding:2px 10px;font:600 13px/1.5 Barlow,sans-serif;background:#fff;color:#0a1628;margin-left:4px;vertical-align:middle}
@@ -113,7 +121,9 @@ main{max-width:1240px;margin:0 auto;padding:8px max(5vw,18px) 24px;position:rela
 .six small{display:block;color:var(--mute);font-size:12px;line-height:1.3}
 .six b{font:600 22px/1.2 "Barlow Condensed",sans-serif;white-space:nowrap}
 .six .f b{color:var(--ice)}
-.fig{position:relative;height:96px;margin:4px 0 2px}
+.chead{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;color:var(--mute);margin-top:4px}
+.chead b{font-weight:600;color:var(--ink);font-size:13px}
+.fig{position:relative;height:118px;margin:2px 0 2px}
 .fig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .facts{display:flex;flex-wrap:wrap;gap:4px 16px;color:var(--mute);font-size:13px;padding:6px 0 10px}
 .facts b{color:var(--ink);font-weight:600}
@@ -124,6 +134,7 @@ summary::after{content:"";width:9px;height:9px;border-right:2px solid currentCol
 details[open] summary::after{transform:rotate(-135deg);margin-top:4px}
 .det{padding:2px 0 16px}
 .det h3{font:600 13px/1.3 Barlow,sans-serif;color:var(--mute);margin:16px 0 6px}
+.det p{font-size:14px}
 table{width:100%;border-collapse:collapse;font-size:14px}
 th{font-weight:500;color:var(--mute);font-size:12px;text-align:right;padding:4px 6px;border-bottom:1px solid var(--line)}
 td{padding:6px;text-align:right;border-bottom:1px solid rgba(36,64,95,.5)}
@@ -134,7 +145,7 @@ th:first-child,td:first-child{text-align:left;padding-left:0}
 .day .bar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#cfe9ff,#fff)}
 .day .v{text-align:right;font:600 16px/1 "Barlow Condensed",sans-serif;white-space:nowrap}
 .day.hit .v{color:#fff}.day.hit .bar i{box-shadow:0 0 10px rgba(143,216,255,.8)}
-.aval p{margin:4px 0;font-size:14px}
+.aval p{margin:4px 0}
 .mut{color:var(--mute)}
 .empty{padding:40px 0;color:var(--mute);text-align:center}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:8em;margin-inline-start:-8.5em;color:var(--mute)}.stack td:first-child{padding-inline-start:0;font-weight:600}.stack td:first-child::before{display:none}}
@@ -166,16 +177,18 @@ th:first-child,td:first-child{text-align:left;padding-left:0}
   <div class="panel">
     <h2>So rechnet die App</h2>
     <ul>
-      <li>Je Gebiet werden Messpunkte auf Berg- und Talhöhe abgefragt. Die Temperatur wird von Open-Meteo auf die exakte Höhe des Punkts umgerechnet.</li>
-      <li>Drei Modelle werden parallel geholt: GeoSphere Austria (C-LAEF, 1 km, danach ECMWF), DWD ICON (D2 2,2 km, danach EU/Global) und ECMWF IFS. Angezeigt wird der Median.</li>
-      <li>Neuschnee = Niederschlag × Schneeanteil. Unter 0 °C zählt alles als Schnee, zwischen 0 und 2 °C anteilig, darüber nichts. Umrechnung 1 mm Wasser = 1 cm Neuschnee.</li>
-      <li>„Letzte 24 h“ sind Modellwerte der zurückliegenden Stunden, keine Messung. Für Entscheidungen im Gelände gilt immer der Lawinenlagebericht.</li>
+      <li>Je Gebiet werden Punkte auf Berg- und Talhöhe abgefragt. Die Temperatur wird von Open-Meteo auf die exakte Höhe des Punkts umgerechnet.</li>
+      <li>Drei Modelle laufen parallel: GeoSphere Austria (C-LAEF, 1 km, danach ECMWF), DWD ICON (D2 2,2 km, danach EU/Global) und ECMWF IFS. Verwendet wird der Median.</li>
+      <li>Neuschnee = Niederschlag × Schneeanteil. Unter 0 °C zählt alles als Schnee, zwischen 0 und 2 °C anteilig, darüber nichts. Ausgangswert 1 mm Wasser = 1 cm Neuschnee.</li>
+      <li>Abgleich: Für Messstationen des Lawinenwarndienstes Tirol in der Nähe rechnet die App die Modelle für denselben Ort, dieselbe Höhe und denselben Zeitraum nach und vergleicht mit dem gemessenen Schneezuwachs (24/48/72 h, plus 10 % für die Setzung des Neuschnees). Der Korrekturfaktor fließt zur Hälfte ein, also gemittelt zwischen Modell und Messung; bei den Chiemgauer Alpen wegen der größeren Entfernung der Stationen zu einem Viertel.</li>
+      <li>Die Bergkulisse wird beim ersten Start aus Höhendaten (Copernicus, 90 m) berechnet und gespeichert. Die Schneegrenze darauf folgt der modellierten Schneelage.</li>
+      <li>Alle Werte sind berechnete Näherungen, keine Messung am Ort. Für Entscheidungen im Gelände gilt immer der Lawinenlagebericht.</li>
     </ul>
   </div>
   <div class="panel src">
     <h2>Quellen</h2>
-    <p style="margin:0 0 6px"><a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a> (CC BY 4.0), Modelle von GeoSphere Austria, Deutscher Wetterdienst und ECMWF.</p>
-    <p style="margin:0">Lawinenberichte: <a href="https://lawinenwarndienst.bayern.de/">Lawinenwarndienst Bayern</a>, <a href="https://avalanche.report/">Lawinenwarndienst Tirol (Euregio)</a>, <a href="https://lawine.salzburg.at/">Lawinenwarndienst Salzburg</a>, abgerufen über avalanche.report.</p>
+    <p style="margin:0 0 6px"><a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a> (CC BY 4.0), Modelle von GeoSphere Austria, Deutscher Wetterdienst und ECMWF; Höhendaten Copernicus DEM über Open-Meteo.</p>
+    <p style="margin:0">Lawinenberichte und Messstationen: <a href="https://lawinenwarndienst.bayern.de/">Lawinenwarndienst Bayern</a>, <a href="https://avalanche.report/">Lawinenwarndienst Tirol (Euregio)</a>, <a href="https://lawine.salzburg.at/">Lawinenwarndienst Salzburg</a>, abgerufen über avalanche.report.</p>
   </div>
 </section>
 
@@ -190,26 +203,32 @@ const MODELS = [
   {id:'ecmwf_ifs', label:'ECMWF'}
 ];
 const LWD_LINK = {'DE-BY':'https://lawinenwarndienst.bayern.de/','AT-07':'https://avalanche.report/','AT-05':'https://lawine.salzburg.at/'};
+const ST_KITZ = ['Kitzbüheler Horn Schneestation', 'Fieberbrunn-Reckmoos'];
 const AREAS = [
-  {id:'chiemgau', name:'Chiemgauer Alpen', sub:'Kampenwand · Hochfelln · Winklmoosalm', lwd:{file:'DE-BY', regions:['DE-BY-52','DE-BY-51']}, points:[
+  {id:'chiemgau', name:'Chiemgauer Alpen', sub:'Kampenwand · Hochries · Hochfelln', view:'kampenwand', treeline:1500,
+   lwd:{file:'DE-BY', regions:['DE-BY-52','DE-BY-51']}, st:{names:ST_KITZ, w:.25}, points:[
     {n:'Kampenwand', lat:47.7553, lon:12.3657, el:1669, berg:true},
+    {n:'Hochries', lat:47.7476, lon:12.2491, el:1569, berg:true},
     {n:'Hochfelln', lat:47.7626, lon:12.5574, el:1674, berg:true},
-    {n:'Winklmoosalm', lat:47.6650, lon:12.5420, el:1160},
-    {n:'Aschau i. Ch.', lat:47.7770, lon:12.3220, el:615}]},
-  {id:'steinplatte', name:'Steinplatte', sub:'Waidring · Winklmoosalm', lwd:{file:'AT-07', regions:['AT-07-06']}, points:[
+    {n:'Sachrang', lat:47.6967, lon:12.2640, el:738}]},
+  {id:'steinplatte', name:'Steinplatte', sub:'Waidring · Winklmoosalm', view:'steinplatte', treeline:1550,
+   lwd:{file:'AT-07', regions:['AT-07-06']}, st:{names:ST_KITZ, w:.5}, points:[
     {n:'Steinplatte Bergstation', lat:47.6100, lon:12.5810, el:1860, berg:true},
+    {n:'Winklmoosalm', lat:47.6650, lon:12.5420, el:1160},
     {n:'Waidring Tal', lat:47.5840, lon:12.5770, el:780}]},
-  {id:'hochfuegen', name:'Hochfügen', sub:'Zillertal · Tuxer Alpen', lwd:{file:'AT-07', regions:['AT-07-16','AT-07-15']}, points:[
+  {id:'hochfuegen', name:'Hochfügen', sub:'Zillertal · Tuxer Alpen', view:'hochfuegen', treeline:1900,
+   lwd:{file:'AT-07', regions:['AT-07-16','AT-07-15']}, st:{names:['Penken', 'Tuxerjoch Schneestation'], w:.5}, points:[
     {n:'Waidoffen Bergstation', lat:47.2500, lon:11.8700, el:2430, berg:true},
     {n:'Hochfügen Ort', lat:47.2630, lon:11.8440, el:1480}]},
-  {id:'lofer', name:'Lofer', sub:'Almenwelt Lofer · Saalachtal', lwd:{file:'AT-05', regions:['AT-05-18']}, points:[
+  {id:'lofer', name:'Lofer', sub:'Almenwelt Lofer · Loferer Steinberge', view:'lofer', treeline:1550,
+   lwd:{file:'AT-05', regions:['AT-05-18']}, st:{names:ST_KITZ, w:.5}, points:[
     {n:'Grubhörndl', lat:47.5960, lon:12.6500, el:1747, berg:true},
     {n:'Lofer Tal', lat:47.5840, lon:12.6930, el:640}]}
 ];
-const PTS = AREAS.flatMap((a, ai) => a.points.map((p, pi) => ({...p, ai, pi})));
 const DANGER = {low:1, moderate:2, considerable:3, high:4, very_high:5};
 const DNAME = ['keine Einstufung','gering','mäßig','erheblich','groß','sehr groß'];
 const PROB = {new_snow:'Neuschnee', wind_slab:'Triebschnee', persistent_weak_layers:'Altschnee', wet_snow:'Nassschnee', gliding_snow:'Gleitschnee', cornices:'Wechten', favourable_situation:'Günstige Situation', no_distinct_avalanche_problem:'Kein ausgeprägtes Problem'};
+const SETZUNG = 1.10;
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -220,22 +239,44 @@ const LS = {
 const fmtDate = (d, o) => new Intl.DateTimeFormat('de-DE', {timeZone:TZ, ...o}).format(d);
 const dayKey = d => new Intl.DateTimeFormat('en-CA', {timeZone:TZ, year:'numeric', month:'2-digit', day:'2-digit'}).format(d);
 const cm = v => v == null || isNaN(v) ? '–' : (v > 0 && v < 0.5 ? '<1' : String(Math.round(v)));
+const pct = f => (f >= 1 ? '+' : '−') + Math.abs(Math.round((f - 1) * 100)) + ' %';
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 let thr = Number(LS.get('ns-threshold', 10)) || 10;
 let state = null, busy = false;
 
 /* ---------- Daten holen ---------- */
-async function fetchModel(m){
-  const q = new URLSearchParams({
-    latitude: PTS.map(p => p.lat).join(','), longitude: PTS.map(p => p.lon).join(','),
-    elevation: PTS.map(p => p.el).join(','),
-    hourly: 'precipitation,temperature_2m,freezing_level_height',
-    models: m.id, past_days: '3', forecast_days: '7', timeformat: 'unixtime', timezone: TZ
+function buildPts(stations){
+  const pts = AREAS.flatMap((a, ai) => a.points.map((p, pi) => ({...p, ai, pi})));
+  (stations || []).forEach((s, si) => pts.push({n:s.name, lat:s.lat, lon:s.lon, el:Math.round(s.alt), st:si}));
+  return pts;
+}
+async function fetchModel(m, pts){
+  const mk = hourly => 'https://api.open-meteo.com/v1/forecast?' + new URLSearchParams({
+    latitude: pts.map(p => p.lat.toFixed(4)).join(','), longitude: pts.map(p => p.lon.toFixed(4)).join(','),
+    elevation: pts.map(p => p.el).join(','), hourly, models: m.id,
+    past_days: '4', forecast_days: '7', timeformat: 'unixtime', timezone: TZ
   });
-  const r = await fetch('https://api.open-meteo.com/v1/forecast?' + q);
+  let r = await fetch(mk('precipitation,temperature_2m,freezing_level_height,snow_depth'));
+  if (!r.ok) r = await fetch(mk('precipitation,temperature_2m,freezing_level_height'));
   if (!r.ok) throw new Error(m.label + ': HTTP ' + r.status);
   const j = await r.json();
   return Array.isArray(j) ? j : [j];
+}
+async function loadStations(){
+  const want = new Set(AREAS.flatMap(a => a.st.names));
+  const r = await fetch('https://static.avalanche.report/weather_stations/stations.geojson');
+  if (!r.ok) throw new Error('Stationen ' + r.status);
+  const j = await r.json(), out = [];
+  for (const f of j.features || []) {
+    const p = f.properties || {}, c = (f.geometry || {}).coordinates || [];
+    if (!want.has(p.name) || c.length < 2) continue;
+    const t = Date.parse(p.date);
+    if (!t || Date.now() - t > 36 * 36e5) continue;
+    const num = v => v == null || v === '' || isNaN(+v) ? null : Math.max(0, +v);
+    out.push({name:p.name, lat:+c[1], lon:+c[0], alt:+(c[2] || 0), t, h:[num(p.HSD24), num(p.HSD48), num(p.HSD72)], hs:num(p.HS)});
+  }
+  return out;
 }
 const isoDay = off => dayKey(new Date(Date.now() + off * 864e5));
 async function fetchBulletin(file, date){
@@ -258,39 +299,59 @@ async function loadAval(){
 const snowFrac = T => T == null ? 0 : T <= 0 ? 1 : T >= 2 ? 0 : 1 - T / 2;
 const median = a => { const v = a.filter(x => x != null && !isNaN(x)).sort((x, y) => x - y); if (!v.length) return null; const m = v.length >> 1; return v.length % 2 ? v[m] : (v[m-1] + v[m]) / 2; };
 const sum = (a, i0, i1) => { let s = 0, n = 0; for (let i = Math.max(0, i0); i <= Math.min(a.length - 1, i1); i++) if (a[i] != null) { s += a[i]; n++; } return n ? s : null; };
+const win = (a, i) => ({p24:sum(a, i-23, i), p48:sum(a, i-47, i), p72:sum(a, i-71, i), n24:sum(a, i+1, i+24), n48:sum(a, i+1, i+48), n72:sum(a, i+1, i+72)});
 
-function compute(raw){
+function compute(raw, stations){
+  const pts = buildPts(stations);
   const now = Date.now() / 1000;
-  const okModels = MODELS.filter(m => raw[m.id]);
+  const okModels = MODELS.filter(m => raw[m.id] && raw[m.id].length === pts.length);
+  if (!okModels.length) throw new Error('Modelldaten passen nicht zu den Punkten');
   const base = raw[okModels[0].id][0].hourly.time;
-  const nowIdx = Math.max(0, base.findLastIndex(t => t <= now));
-  const points = PTS.map((p, k) => {
-    const per = {}; const tMap = {};
+  const lastIdx = t => Math.max(0, base.findLastIndex(x => x <= t));
+  const nowIdx = lastIdx(now);
+  const pick = (h, idx, key, i) => { const k = idx.get(base[i]); return k == null || !h[key] ? null : h[key][k]; };
+  const points = pts.map((p, k) => {
+    const per = {}, hs = {};
     okModels.forEach(m => {
       const h = raw[m.id][k] && raw[m.id][k].hourly; if (!h) return;
       const idx = new Map(h.time.map((t, i) => [t, i]));
-      const s = base.map(t => { const i = idx.get(t); if (i == null) return null; const P = h.precipitation[i], T = h.temperature_2m[i]; return P == null || T == null ? null : P * snowFrac(T); });
-      per[m.id] = s;
-      tMap[m.id] = base.map(t => { const i = idx.get(t); return i == null ? null : {T:h.temperature_2m[i], F:h.freezing_level_height ? h.freezing_level_height[i] : null}; });
+      per[m.id] = base.map((_, i) => { const P = pick(h, idx, 'precipitation', i), T = pick(h, idx, 'temperature_2m', i); return P == null || T == null ? null : P * snowFrac(T); });
+      hs[m.id] = {h, idx};
     });
     const snow = base.map((_, i) => median(okModels.map(m => per[m.id] && per[m.id][i])));
-    const T = median(okModels.map(m => tMap[m.id] && tMap[m.id][nowIdx] && tMap[m.id][nowIdx].T));
-    const F = median(okModels.map(m => tMap[m.id] && tMap[m.id][nowIdx] && tMap[m.id][nowIdx].F));
-    const S = a => ({p24:sum(a, nowIdx-23, nowIdx), p48:sum(a, nowIdx-47, nowIdx), p72:sum(a, nowIdx-71, nowIdx), n24:sum(a, nowIdx+1, nowIdx+24), n48:sum(a, nowIdx+1, nowIdx+48), n72:sum(a, nowIdx+1, nowIdx+72)});
-    const models = okModels.map(m => ({label:m.label, ...S(per[m.id] || [])}));
-    const days = {};
-    const today = dayKey(new Date());
-    base.forEach((t, i) => { const d = dayKey(new Date(t * 1000)); if (d >= today) days[d] = (days[d] || 0) + (snow[i] || 0); });
-    return {...p, snow, T, F, models, days, ...S(snow)};
+    const at = (key, i) => median(okModels.map(m => hs[m.id] ? pick(hs[m.id].h, hs[m.id].idx, key, i) : null));
+    const rate = median([snow[nowIdx], snow[nowIdx - 1]]) || 0;
+    return {...p, snow, T: at('temperature_2m', nowIdx), F: at('freezing_level_height', nowIdx), depth: at('snow_depth', nowIdx), rate,
+      models: okModels.map(m => ({label:m.label, ...win(per[m.id] || [], nowIdx)}))};
   });
+
+  // Abgleich mit Messstationen
+  const stCheck = (stations || []).map((s, si) => {
+    const p = points.find(q => q.st === si); if (!p) return null;
+    const i = lastIdx(s.t / 1000), w = win(p.snow, i), M = [w.p24, w.p48, w.p72];
+    let sm = 0, sh = 0;
+    M.forEach((m, j) => { if (m != null && s.h[j] != null) { sm += m; sh += s.h[j] * SETZUNG; } });
+    return {name:s.name, alt:s.alt, t:s.t, meas:s.h[2] ?? s.h[1] ?? s.h[0], model:M[2] ?? M[1] ?? M[0], k: sm >= 3 ? clamp(sh / sm, .5, 1.8) : null};
+  });
+
   const areas = AREAS.map((a, ai) => {
-    const pts = points.filter(p => p.ai === ai);
-    const bergs = pts.filter(p => p.berg);
+    const used = stCheck.filter(c => c && a.st.names.includes(c.name));
+    const ks = used.map(c => c.k).filter(k => k != null);
+    const k = ks.length ? ks.reduce((x, y) => x + y, 0) / ks.length : null;
+    const f = k == null ? 1 : 1 + a.st.w * (k - 1);
+    const pts2 = points.filter(p => p.ai === ai).map(p => {
+      const snow = p.snow.map(v => v == null ? null : v * f);
+      const days = {}, today = dayKey(new Date());
+      base.forEach((t, i) => { const d = dayKey(new Date(t * 1000)); if (d >= today) days[d] = (days[d] || 0) + (snow[i] || 0); });
+      return {...p, snow, days, rate: p.rate * f, ...win(snow, nowIdx)};
+    });
+    const bergs = pts2.filter(p => p.berg);
     const main = bergs.reduce((b, p) => ((p.p24 || 0) + (p.n24 || 0) > (b.p24 || 0) + (b.n24 || 0) ? p : b), bergs[0]);
+    const tal = pts2.reduce((b, p) => p.el < b.el ? p : b, pts2[0]);
     const alarm = (main.p24 || 0) >= thr ? 'on' : (main.n24 || 0) >= thr ? 'soon' : null;
-    return {...a, pts, main, alarm};
+    return {...a, pts: pts2, main, tal, alarm, f, k, used};
   });
-  return {areas, base, nowIdx, models: okModels.map(m => m.label), failed: MODELS.filter(m => !raw[m.id]).map(m => m.label)};
+  return {areas, base, nowIdx, models: okModels.map(m => m.label), failed: MODELS.filter(m => !okModels.includes(m)).map(m => m.label)};
 }
 
 function dangerFor(area, aval){
@@ -303,7 +364,6 @@ function dangerFor(area, aval){
     }
     return null;
   };
-  const cur = pick(src.cur), nxt = pick(src.next);
   const summarize = hit => {
     if (!hit) return null;
     const rs = (hit.b.dangerRatings || []).map(d => {
@@ -318,7 +378,18 @@ function dangerFor(area, aval){
     const vt = hit.b.validTime || {};
     return {max, rs, probs, region: hit.r.name, end: vt.endTime ? new Date(vt.endTime) : null, start: vt.startTime ? new Date(vt.startTime) : null};
   };
-  return {cur: summarize(cur), next: summarize(nxt), link: LWD_LINK[area.lwd.file]};
+  return {cur: summarize(pick(src.cur)), next: summarize(pick(src.next)), link: LWD_LINK[area.lwd.file]};
+}
+
+/* Schneelage für die Bergkulisse */
+function snowScene(a){
+  const m = a.main, t = a.tal;
+  const snowy = p => (p.depth != null && p.depth > .05) || (p.p72 || 0) > 3;
+  const F = m.F == null ? 1500 : m.F;
+  const line = snowy(t) ? t.el - 250 : snowy(m) ? clamp(F - 250, t.el + 150, m.el - 150) : m.el + 600;
+  const depthCm = m.depth != null ? m.depth * 100 : (m.p72 || 0) * .7;
+  const white = clamp(depthCm / 110 + (m.p24 || 0) / 35, 0, 1);
+  return {line, white, haze: clamp((m.rate || 0) / 2.5, 0, .85), fresh: clamp((m.p24 || 0) / 15, 0, 1), treeline: a.treeline};
 }
 
 /* ---------- Darstellen ---------- */
@@ -326,10 +397,9 @@ function render(){
   if (!state) return;
   const {calc, aval, at} = state;
   $('thr').textContent = thr + ' cm'; $('thrMeta').textContent = thr;
-  const ranked = calc.areas.slice().sort((a, b) => (b.main.p24 || 0) - (a.main.p24 || 0));
   const on = calc.areas.filter(a => a.alarm === 'on'), soon = calc.areas.filter(a => a.alarm === 'soon');
   const hero = $('hero'); hero.classList.toggle('alarm', on.length > 0);
-  const top = on.length ? on.slice().sort((a, b) => b.main.p24 - a.main.p24)[0] : soon.length ? soon.slice().sort((a, b) => b.main.n24 - a.main.n24)[0] : ranked[0];
+  const top = on.length ? on.slice().sort((a, b) => b.main.p24 - a.main.p24)[0] : soon.length ? soon.slice().sort((a, b) => b.main.n24 - a.main.n24)[0] : calc.areas.slice().sort((a, b) => (b.main.p24 || 0) - (a.main.p24 || 0))[0];
   if (on.length) {
     $('headline').textContent = 'Neuschnee-Alarm';
     $('subline').textContent = on.map(a => a.name + ' ' + cm(a.main.p24) + ' cm').join(' · ') + ' in den letzten 24 Stunden';
@@ -343,17 +413,18 @@ function render(){
   const useNext = !on.length && soon.length;
   $('big').hidden = false;
   $('bigNum').textContent = cm(useNext ? top.main.n24 : top.main.p24);
-  $('bigLbl').textContent = top.name + ', ' + (useNext ? 'nächste' : 'letzte') + ' 24\u00a0h, ' + top.main.el + '\u00a0m';
+  $('bigLbl').textContent = top.name + ', ' + (useNext ? 'nächste' : 'letzte') + ' 24 h, ' + top.main.el + ' m';
   const pill = $('pill'); pill.hidden = false;
   pill.textContent = 'Prognose 72 h: ' + calc.areas.map(a => a.name.replace('Chiemgauer Alpen', 'Chiemgau') + ' ' + cm(a.main.n72)).join(' · ') + ' cm';
-  $('stamp').textContent = 'Stand ' + fmtDate(new Date(at), {weekday:'short', hour:'2-digit', minute:'2-digit'}) + ' · Modelle: ' + calc.models.join(', ');
+  $('stamp').textContent = 'Stand ' + fmtDate(new Date(at), {weekday:'short', hour:'2-digit', minute:'2-digit'}) + ' · Modelle: ' + calc.models.join(', ') + (state.stations && state.stations.length ? ' · Messstationen: ' + state.stations.length : '');
   $('warn').textContent = calc.failed.length ? 'Nicht erreichbar: ' + calc.failed.join(', ') + '. Median aus den übrigen Modellen.' : '';
 
   $('grid').innerHTML = calc.areas.map((a, ai) => card(a, ai, dangerFor(a, aval))).join('');
   calc.areas.forEach((a, ai) => drawChart(ai));
   setSnow(Math.max(...calc.areas.map(a => Math.max(a.main.p24 || 0, (a.main.n24 || 0) * .7))));
   try { if (navigator.setAppBadge) on.length ? navigator.setAppBadge(on.length) : navigator.clearAppBadge(); } catch(e){}
-  document.title = on.length ? '❄ Neuschnee-Alarm' : 'Neuschnee';
+  document.title = on.length ? 'Neuschnee-Alarm' : 'Neuschnee';
+  scenery();
 }
 
 function lvlChip(d, small){
@@ -361,35 +432,42 @@ function lvlChip(d, small){
   return `<span class="lvl l${d.max}"><i>${d.max || '–'}</i>${esc(DNAME[d.max])}</span>` + (small ? `<small>${esc(small)}</small>` : '');
 }
 function card(a, ai, dg){
-  const m = a.main;
+  const m = a.main, ni = state.calc.nowIdx;
   const tag = a.alarm === 'on' ? '<span class="tag">Alarm</span>' : a.alarm === 'soon' ? '<span class="tag soon">erwartet</span>' : '';
   const cur = dg && dg.cur;
-  const dLabel = cur ? (cur.end && cur.end < new Date() ? 'Stand vom ' + fmtDate(cur.start || cur.end, {day:'numeric', month:'numeric'}) : 'Lawinenstufe heute') : 'Lawinenbericht n. v.';
+  const dLabel = cur ? (cur.end && cur.end < new Date() ? 'Stand vom ' + fmtDate(cur.start || cur.end, {day:'numeric', month:'numeric'}) : 'Lawinenstufe heute') : '';
   const danger = cur ? `<a class="dng" href="${esc(dg.link)}">${lvlChip(cur, dLabel)}</a>` : `<a class="dng" href="${esc(LWD_LINK[a.lwd.file])}"><span class="lvl l0">Lawinenbericht</span><small>nicht abrufbar</small></a>`;
   const six = [['letzte 24 h', m.p24], ['48 h', m.p48], ['72 h', m.p72]].map(([l, v]) => `<div><small>${l}</small><b>${cm(v)}</b></div>`).join('')
     + [['nächste 24 h', m.n24], ['48 h', m.n48], ['72 h', m.n72]].map(([l, v]) => `<div class="f"><small>${l}</small><b>${cm(v)}</b></div>`).join('');
   const T = m.T == null ? '–' : m.T.toLocaleString('de-DE', {maximumFractionDigits:1}) + ' °C';
   const F = m.F == null ? '–' : (Math.round(m.F / 50) * 50).toLocaleString('de-DE') + ' m';
+  const mx = Math.max(0, ...m.snow.slice(Math.max(0, ni - 71), ni + 73).map(v => v || 0));
   const rows = a.pts.map(p => `<tr><td>${esc(p.n)}</td><td class="num" data-l="Höhe">${p.el} m</td><td class="num" data-l="letzte 24 h">${cm(p.p24)} cm</td><td class="num" data-l="nächste 24 h">${cm(p.n24)} cm</td><td class="num" data-l="nächste 72 h">${cm(p.n72)} cm</td><td class="num" data-l="Temperatur">${p.T == null ? '–' : Math.round(p.T) + ' °C'}</td></tr>`).join('');
   const dkeys = Object.keys(m.days).sort().slice(0, 7), dmax = Math.max(thr, ...dkeys.map(k => m.days[k]));
   const days = dkeys.map(k => { const v = m.days[k], d = new Date(k + 'T12:00:00'); const isToday = k === dayKey(new Date());
     return `<div class="day${v >= thr ? ' hit' : ''}"><span>${isToday ? 'Heute' : esc(fmtDate(d, {weekday:'short', day:'numeric', month:'numeric'}))}</span><span class="bar"><i style="width:${Math.min(100, v / dmax * 100).toFixed(1)}%"></i></span><span class="v num">${cm(v)} cm</span></div>`; }).join('');
   const models = m.models.map(x => `${esc(x.label)} <b class="num">${cm(x.p24)}</b>/<b class="num">${cm(x.n24)}</b>`).join(' · ');
+  const abg = a.used.length
+    ? a.used.map(c => `${esc(c.name.replace(' Schneestation', ''))} (${Math.round(c.alt)} m): gemessen +${cm(c.meas)} cm, Modell ${cm(c.model)} cm in 72 h`).join('<br>') + `<br>Korrektur ${a.k == null ? 'keine (zu wenig Niederschlag)' : pct(a.f) + ' (gewichtet ' + Math.round(a.st.w * 100) + ' %)'}`
+    : 'Keine aktuellen Stationsdaten, angezeigt werden reine Modellwerte.';
   const avalTxt = d => d ? `<p>${lvlChip(d)} <span class="mut">${esc(d.region)}</span></p>` + d.rs.filter(r => r.lv).map(r => `<p>Stufe ${r.lv} ${esc(DNAME[r.lv])}${r.where ? ' ' + esc(r.where) : ''}${r.when ? ', ' + esc(r.when) : ''}</p>`).join('') + (d.probs.length ? `<p class="mut">Lawinenprobleme: ${esc(d.probs.join(', '))}</p>` : '') : '<p class="mut">Kein Bericht verfügbar.</p>';
   return `<article class="card ${a.alarm || ''}">
+    <canvas class="bgm" id="bg${ai}" aria-hidden="true"></canvas>
     <div class="ch"><div><h2>${esc(a.name)}</h2><p>${esc(a.sub)}</p></div>${danger}</div>
     <div class="hl"><b class="num">${cm(m.p24)}</b><span>cm Neuschnee ${tag}<br>letzte 24 h · ${esc(m.n)} <span class="num">${m.el} m</span></span></div>
     <div class="six">${six}</div>
-    <div class="fig"><svg id="ch${ai}" role="img" aria-label="Neuschnee pro Stunde, drei Tage zurück und drei Tage voraus"></svg></div>
+    <div class="chead"><b>Niederschlag</b><span>max ${mx.toLocaleString('de-DE', {maximumFractionDigits:1})} cm/h</span></div>
+    <div class="fig"><svg id="ch${ai}" role="img" aria-label="Niederschlag als Neuschnee pro Stunde, drei Tage zurück und drei Tage voraus"></svg></div>
     <div class="facts"><span>Temperatur Berg <b class="num">${T}</b></span><span>Nullgradgrenze <b class="num">${F}</b></span></div>
     <details><summary>Details</summary><div class="det">
       <h3>Messpunkte</h3>
       <table class="stack"><thead><tr><th>Punkt</th><th>Höhe</th><th>−24 h</th><th>+24 h</th><th>+72 h</th><th>Temp.</th></tr></thead><tbody>${rows}</tbody></table>
       <h3>Neuschnee pro Tag, ${esc(m.n)}</h3><div class="days">${days}</div>
-      <h3>Modelle (letzte / nächste 24 h, cm)</h3><p class="mut" style="margin:0;font-size:14px">${models}</p>
+      <h3>Abgleich mit Messstationen</h3><p class="mut" style="margin:0">${abg}</p>
+      <h3>Modelle ohne Abgleich (letzte / nächste 24 h, cm)</h3><p class="mut" style="margin:0">${models}</p>
       <h3>Lawinenlage heute</h3><div class="aval">${avalTxt(cur)}</div>
       ${dg && dg.next ? `<h3>Lawinenlage morgen</h3><div class="aval">${avalTxt(dg.next)}</div>` : ''}
-      <p style="margin:12px 0 0;font-size:14px"><a href="${esc(dg ? dg.link : LWD_LINK[a.lwd.file])}">Offiziellen Lawinenlagebericht öffnen</a></p>
+      <p style="margin:12px 0 0"><a href="${esc(dg ? dg.link : LWD_LINK[a.lwd.file])}">Offiziellen Lawinenlagebericht öffnen</a></p>
     </div></details>
   </article>`;
 }
@@ -400,46 +478,198 @@ function drawChart(ai){
   const a = state.calc.areas[ai], ni = state.calc.nowIdx, snow = a.main.snow;
   const draw = () => {
     const W = s.clientWidth, H = s.clientHeight; if (!W || !H) return;
-    const i0 = Math.max(0, ni - 71), i1 = Math.min(snow.length - 1, ni + 72), n = i1 - i0 + 1;
-    const vals = snow.slice(i0, i1 + 1).map(v => v || 0), max = Math.max(1.5, ...vals);
-    const bw = W / n, padB = 16, h = H - padB;
-    let out = '';
-    vals.forEach((v, k) => { if (v < 0.05) return; const bh = Math.max(1.5, v / max * (h - 6)); const past = i0 + k <= ni;
+    const two = W < 440, padB = two ? 30 : 17, h = H - padB;
+    const i0 = ni - 71, n = 144, bw = W / n;
+    const vals = []; for (let k = 0; k < n; k++) vals.push(snow[i0 + k] || 0);
+    const max = Math.max(1.5, ...vals);
+    let out = `<line x1="0" x2="${W}" y1="${h}" y2="${h}" stroke="#24405f"/>`;
+    vals.forEach((v, k) => { if (v < 0.05) return; const bh = Math.max(1.5, v / max * (h - 4)); const past = i0 + k <= ni;
       out += `<rect x="${(k * bw).toFixed(2)}" y="${(h - bh).toFixed(2)}" width="${Math.max(1, bw - (bw > 3 ? 1 : 0)).toFixed(2)}" height="${bh.toFixed(2)}" rx="${bw > 4 ? 1.5 : 0}" fill="${past ? '#ffffff' : '#8fd8ff'}" opacity="${past ? .9 : .75}"/>`; });
-    const xn = (ni - i0 + 1) * bw;
-    out = `<line x1="0" x2="${W}" y1="${h}" y2="${h}" stroke="#24405f"/>` + out + `<line x1="${xn}" x2="${xn}" y1="0" y2="${h}" stroke="#ffd27a" stroke-dasharray="3 3"/>`;
-    out += `<text x="0" y="${H - 2}" fill="#9db2c9" font-size="11">−3 Tage</text><text x="${xn}" y="${H - 2}" fill="#ffd27a" font-size="11" text-anchor="middle">jetzt</text><text x="${W}" y="${H - 2}" fill="#9db2c9" font-size="11" text-anchor="end">+3 Tage</text>`;
-    out += `<text x="${W}" y="10" fill="#9db2c9" font-size="11" text-anchor="end">max ${max.toLocaleString('de-DE', {maximumFractionDigits:1})} cm/h</text>`;
+    const xn = 72 * bw, dpx = 24 * bw, y1 = h + 13, y2 = h + 27;
+    out += `<line x1="${xn}" x2="${xn}" y1="0" y2="${h + 4}" stroke="#ffd27a" stroke-dasharray="3 3"/>`;
+    for (let k = -2; k <= 2; k++) { if (!k) continue; const x = xn + k * dpx;
+      out += `<line x1="${x}" x2="${x}" y1="${h}" y2="${h + 4}" stroke="#4a6687"/><text x="${x}" y="${y1}" fill="#7f97b2" font-size="10" text-anchor="middle">${Math.abs(k) === 1 ? '1 Tag' : '2 Tage'}</text>`; }
+    out += `<text x="${xn}" y="${y1}" fill="#ffd27a" font-size="11" text-anchor="middle" font-weight="600">jetzt</text>`;
+    out += `<text x="0" y="${two ? y2 : y1}" fill="#9db2c9" font-size="11">vor 3 Tagen</text><text x="${W}" y="${two ? y2 : y1}" fill="#9db2c9" font-size="11" text-anchor="end">in 3 Tagen</text>`;
     s.innerHTML = out;
   };
   draw();
   const ro = new ResizeObserver(draw); ro.observe(s); observers.push(ro);
 }
 
+/* ---------- Bergkulisse aus Höhendaten ---------- */
+const VIEWS = {
+  hero: {lat:47.8620, lon:12.4450, az0:132, az1:280, nAz:100, d:[1.2,2,3,4,5,6,7,7.5,8,8.5,9,9.5,10,10.5,11,11.5,12,12.5,13,13.5,14,14.5,15,15.5,16,16.5,17,17.5,18,18.5,19,19.5,20,21,22.5,24,26,28,30,33,36,40,44,48]},
+  steinplatte: {lat:47.5715, lon:12.5640, az0:330, az1:425, nAz:46, d:[.8,1.3,1.8,2.3,2.8,3.3,3.8,4.4,5,5.8,6.8,8,9.5,11.5,14]},
+  hochfuegen: {lat:47.2700, lon:11.8320, az0:70, az1:190, nAz:46, d:[.6,1,1.5,2,2.5,3,3.6,4.3,5,6,7,8.5,10,12,15]},
+  lofer: {lat:47.5900, lon:12.7050, az0:190, az1:268, nAz:46, d:[.8,1.4,2,2.7,3.4,4.2,5,5.8,6.6,7.5,8.5,9.6,11,13,15]}
+};
+const CROP = {hero:{c:206, w:128, wNarrow:60}, kampenwand:{view:'hero', c:206, w:40}, steinplatte:{c:18, w:80}, hochfuegen:{c:130, w:100}, lofer:{c:228, w:70}};
+const terrain = {};
+const DEG = Math.PI / 180;
+const dest = (lat, lon, az, d) => [lat + d * Math.cos(az * DEG) / 111.32, lon + d * Math.sin(az * DEG) / (111.32 * Math.cos(lat * DEG))];
+
+async function loadTerrain(id){
+  if (terrain[id]) return terrain[id];
+  const v = VIEWS[id], key = 'ns-terrain-v1-' + id, cached = LS.get(key, null);
+  if (cached && cached.E && cached.E.length === v.nAz * v.d.length) return terrain[id] = cached;
+  const pts = [[v.lat, v.lon]];
+  for (let i = 0; i < v.nAz; i++) { const az = v.az0 + (v.az1 - v.az0) * i / (v.nAz - 1); for (const d of v.d) pts.push(dest(v.lat, v.lon, az, d)); }
+  const res = new Array(pts.length);
+  const chunks = []; for (let i = 0; i < pts.length; i += 100) chunks.push(i);
+  let next = 0;
+  const worker = async () => { while (next < chunks.length) { const s = chunks[next++], part = pts.slice(s, s + 100);
+    const r = await fetch('https://api.open-meteo.com/v1/elevation?' + new URLSearchParams({latitude: part.map(p => p[0].toFixed(4)).join(','), longitude: part.map(p => p[1].toFixed(4)).join(',')}));
+    if (!r.ok) throw new Error('Höhendaten ' + r.status);
+    const j = await r.json(); (j.elevation || []).forEach((e, k) => res[s + k] = e); } };
+  await Promise.all([worker(), worker(), worker()]);
+  if (res.some(e => e == null || isNaN(e))) throw new Error('Höhendaten unvollständig');
+  const g = {h0: res[0] + 3, E: res.slice(1).map(e => Math.round(e))};
+  LS.set(key, g);
+  return terrain[id] = g;
+}
+
+function hash2(i, j){ let n = Math.imul(i, 374761393) + Math.imul(j, 668265263) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); n ^= n >>> 16; return (n & 65535) / 65535; }
+function vnoise(x, y){ const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+  const a = hash2(i, j), b = hash2(i + 1, j), c = hash2(i, j + 1), d = hash2(i + 1, j + 1); return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy; }
+
+function renderTerrain(cv, id, crop, sc, mode){
+  const v = VIEWS[id], g = terrain[id]; if (!g) return false; const T0 = performance.now();
+  const W = cv.width, H = cv.height, nD = v.d.length, D = v.d, E = g.E;
+  const az0 = crop.c - crop.w / 2, az1 = crop.c + crop.w / 2;
+  const span = v.az1 - v.az0;
+  const raw = (az, d) => {
+    let fa = (((az - v.az0) % 360) + 360) % 360 / span * (v.nAz - 1); fa = clamp(fa, 0, v.nAz - 1.001);
+    let lo = 0, hi = nD - 2; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (D[m] <= d) lo = m; else hi = m - 1; } const j = lo;
+    const fd = clamp((d - D[j]) / (D[j + 1] - D[j]), 0, 1), i = Math.floor(fa), t = fa - i;
+    const row = k => { k = clamp(k, 0, v.nAz - 1); return E[k * nD + j] * (1 - fd) + E[k * nD + j + 1] * fd; };
+    const p0 = row(i - 1), p1 = row(i), p2 = row(i + 1), p3 = row(i + 2);
+    return p1 + .5 * t * (p2 - p0 + t * (2 * p0 - 5 * p1 + 4 * p2 - p3 + t * (3 * (p1 - p2) + p3 - p0)));
+  };
+  const elev = (az, d) => { const x = d * Math.sin(az * DEG), y = d * Math.cos(az * DEG), e = raw(az, d);
+    return e < 519.5 && e > 516 ? e : e + (vnoise(x * 1.9, y * 1.9) - .5) * 34 + (vnoise(x * 6.5, y * 6.5) - .5) * 11 + (vnoise(x * 21, y * 21) - .5) * 4; };
+  const S = mode === 'hero' ? 320 : 220, d0 = D[0], d1 = D[nD - 1];
+  const steps = []; for (let s = 0; s <= S; s++) steps.push(d0 * Math.pow(d1 / d0, s / S));
+  const ang = (e, d) => Math.atan2(e - g.h0 - 0.87 * d * d / 12.742, d * 1000) / DEG;
+  // Bildausschnitt bestimmen
+  let aTop = -90, aBot = 90;
+  for (let c = 0; c < W; c += 4) { const az = az0 + (az1 - az0) * c / (W - 1);
+    aBot = Math.min(aBot, ang(raw(az, steps[0]), steps[0]));
+    for (let s = 0; s <= S; s += 3) aTop = Math.max(aTop, ang(raw(az, steps[s]), steps[s])); }
+  const fill = mode === 'hero' ? .74 : .82, natural = W / (az1 - az0);
+  const scale = Math.min(H * fill / Math.max(.3, aTop - aBot), natural * (mode === 'hero' ? 4.2 : 4.5));
+  const yOf = a => H - (a - aBot) * scale;
+  const ctx = cv.getContext('2d'), img = ctx.createImageData(W, H), px = img.data;
+  const L = [Math.sin(65 * DEG) * Math.cos(32 * DEG), Math.cos(65 * DEG) * Math.cos(32 * DEG), Math.sin(32 * DEG)];
+  const vis = 34 - sc.haze * 26, fog = [.16, .24, .38];
+  for (let c = 0; c < W; c++) {
+    const az = az0 + (az1 - az0) * c / (W - 1), sa = Math.sin(az * DEG), ca = Math.cos(az * DEG);
+    let yMin = H, prev = null;
+    for (let s = 0; s <= S && yMin > 0; s++) {
+      const d = steps[s], e = elev(az, d), y = Math.floor(yOf(ang(e, d)));
+      if (y >= yMin) { prev = null; continue; }
+      // Normale aus Nachbarn
+      const dd = Math.max(.04, d * .012), da = (dd / d) / DEG;
+      const gr = (elev(az, d + dd) - elev(az, d - dd)) / (2 * dd * 1000);
+      const gc = (elev(az + da, d) - elev(az - da, d)) / (2 * dd * 1000);
+      const gx = sa * gr + ca * gc, gy = ca * gr - sa * gc;
+      const nl = Math.hypot(gx, gy, 1), nx = -gx / nl, ny = -gy / nl, nz = 1 / nl;
+      const slope = Math.acos(nz) / DEG;
+      const lam = Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]);
+      const x = d * sa, yk = d * ca, nf = 1 / (1 + d / 9), n1 = vnoise(x * 3.1, yk * 3.1), n2 = vnoise(x * 9 * nf, yk * 9 * nf);
+      let col, shade = .34 + .8 * lam;
+      const water = e < 519.6 && e > 516 && slope < 1.5;
+      if (water) { const r = .5 + .5 * vnoise(c * .02, s * .4); col = [.10 + .06 * r, .15 + .08 * r, .24 + .1 * r]; shade = 1; }
+      else {
+        const snowLine = sc.line + (n1 - .5) * 220;
+        const maxSl = 28 + 30 * sc.white + (n2 - .5) * 14;
+        const tree = sc.treeline + (n1 - .5) * 260;
+        const forest = e < tree && slope < 40 && n2 > .28 - (e < tree - 300 ? .2 : 0);
+        const isSnow = e > snowLine && slope < maxSl;
+        if (forest) {
+          col = [.07, .12, .11];
+          if (isSnow) { const k = clamp(.12 + .32 * sc.white * (.6 + .6 * sc.fresh) * (n2 + .15), 0, .55); col = col.map((v2, q) => v2 * (1 - k) + [.82, .87, .95][q] * k); }
+        } else if (isSnow) col = [.95, .97, 1.0];
+        else if (slope > 34 || e > tree + 150) { const r = .82 + .3 * n2; col = [.46 * r, .47 * r, .5 * r]; }
+        else col = [.26, .29, .22];
+        if (isSnow && !forest) shade = .46 + .62 * lam;
+      }
+      let r = col[0] * shade, gg = col[1] * shade, b = col[2] * shade;
+      if (!water) { r *= .92; gg *= .95; }
+      const fa = 1 - Math.exp(-d / vis) * (1 - sc.haze * .35);
+      r = r * (1 - fa) + fog[0] * fa; gg = gg * (1 - fa) + fog[1] * fa; b = b * (1 - fa) + fog[2] * fa;
+      const R8 = clamp(r * 255, 0, 255), G8 = clamp(gg * 255, 0, 255), B8 = clamp(b * 255, 0, 255);
+      const y0 = Math.max(0, y), span = yMin - y0;
+      for (let yy = y0; yy < yMin; yy++) { const o = (yy * W + c) * 4, q = prev && span > 1 && span < 7 ? (yy - y0) / span * .85 : 0;
+        px[o] = R8 * (1 - q) + (prev ? prev[0] : R8) * q; px[o + 1] = G8 * (1 - q) + (prev ? prev[1] : G8) * q; px[o + 2] = B8 * (1 - q) + (prev ? prev[2] : B8) * q; px[o + 3] = 255; }
+      prev = [R8, G8, B8]; yMin = y0;
+    }
+    if (mode === 'hero') for (let yy = 0; yy < yMin; yy++) { const o = (yy * W + c) * 4, t = yy / H;
+      px[o] = (6 + 30 * t + sc.haze * 25) | 0; px[o + 1] = (16 + 44 * t + sc.haze * 30) | 0; px[o + 2] = (31 + 62 * t + sc.haze * 35) | 0; px[o + 3] = 255; }
+  }
+  ctx.putImageData(img, 0, 0);
+  window.__rt = (window.__rt || []).concat(Math.round(performance.now() - T0));
+  return true;
+}
+
+const sceneCache = {};
+function paintCanvas(cv, id, cropKey, sc, mode){
+  const crop = {...CROP[cropKey]}; const vid = crop.view || id;
+  if (!terrain[vid]) return false;
+  const dpr = Math.min(mode === 'hero' ? 2 : 1.5, devicePixelRatio || 1);
+  const cw = cv.clientWidth, ch = cv.clientHeight; if (!cw || !ch) return false;
+  if (mode === 'hero' && cw < 700) crop.w = clamp(cw / 6.2, crop.wNarrow, crop.w);
+  const W = Math.round(cw * dpr), H = Math.round(ch * dpr);
+  const key = [vid, cropKey, W, H, Math.round(sc.line / 25), Math.round(sc.white * 20), Math.round(sc.haze * 10), Math.round(sc.fresh * 5)].join('|');
+  let off = sceneCache[key];
+  if (!off) { off = document.createElement('canvas'); off.width = W; off.height = H; if (!renderTerrain(off, vid, crop, sc, mode)) return false; sceneCache[key] = off; }
+  cv.width = W; cv.height = H; cv.getContext('2d').drawImage(off, 0, 0);
+  return true;
+}
+
+let terrainBusy = false;
+async function scenery(){
+  if (!state) return;
+  const areas = state.calc.areas;
+  const paintAll = () => {
+    const ok = paintCanvas($('panoCv'), 'hero', 'hero', snowScene(areas[0]), 'hero');
+    if (ok) $('pano').classList.add('ready');
+    areas.forEach((a, ai) => { const cv = $('bg' + ai); if (cv) paintCanvas(cv, a.view === 'kampenwand' ? 'hero' : a.view, a.view, snowScene(a), 'card'); });
+  };
+  setTimeout(paintAll, 30);
+  if (terrainBusy) return; terrainBusy = true;
+  try {
+    for (const id of ['hero', 'steinplatte', 'hochfuegen', 'lofer']) { if (!terrain[id]) { try { await loadTerrain(id); } catch(e) {} setTimeout(paintAll, 0); } }
+  } finally { terrainBusy = false; }
+}
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => state && scenery(), 250); });
+
 /* ---------- Laden ---------- */
 async function load(){
   if (busy) return; busy = true; $('refresh').classList.add('busy');
   try {
-    const res = await Promise.allSettled(MODELS.map(fetchModel));
+    let stations = []; try { stations = await loadStations(); } catch(e){}
+    const pts = buildPts(stations);
+    const res = await Promise.allSettled(MODELS.map(m => fetchModel(m, pts)));
     const raw = {}; res.forEach((r, i) => { if (r.status === 'fulfilled') raw[MODELS[i].id] = r.value; });
     if (!Object.keys(raw).length) throw new Error('Keine Wetterdaten erreichbar');
     let aval = null; try { aval = await loadAval(); } catch(e){}
     observers.splice(0).forEach(o => o.disconnect());
-    state = {raw, aval, at: Date.now(), calc: compute(raw)};
-    LS.set('ns-cache-v1', {raw, aval, at: state.at});
+    state = {raw, aval, stations, at: Date.now(), calc: compute(raw, stations)};
+    LS.set('ns-cache-v2', {raw, aval, stations, at: state.at});
     render();
   } catch(e) {
     if (!state) {
-      const c = LS.get('ns-cache-v1', null);
-      if (c && c.raw) { state = {...c, calc: compute(c.raw)}; render(); }
-      else { $('headline').textContent = 'Keine Verbindung'; $('subline').textContent = 'Die Wetterdaten konnten nicht geladen werden. Prüfe die Internetverbindung und tippe oben rechts auf Aktualisieren.'; }
+      const c = LS.get('ns-cache-v2', null);
+      if (c && c.raw) { try { state = {...c, calc: compute(c.raw, c.stations)}; render(); } catch(e2){ state = null; } }
+      if (!state) { $('headline').textContent = 'Keine Verbindung'; $('subline').textContent = 'Die Wetterdaten konnten nicht geladen werden. Prüfe die Internetverbindung und tippe oben rechts auf Aktualisieren.'; }
     }
     $('warn').textContent = 'Aktualisierung fehlgeschlagen' + (state ? ', angezeigt wird der letzte Stand.' : '.');
   } finally { busy = false; $('refresh').classList.remove('busy'); }
 }
 
 $('refresh').addEventListener('click', load);
-const setThr = v => { thr = Math.max(1, Math.min(100, v)); LS.set('ns-threshold', thr); if (state) { observers.splice(0).forEach(o => o.disconnect()); state.calc = compute(state.raw); render(); } else { $('thr').textContent = thr + ' cm'; $('thrMeta').textContent = thr; } };
+const setThr = v => { thr = clamp(v, 1, 100); LS.set('ns-threshold', thr); if (state) { observers.splice(0).forEach(o => o.disconnect()); state.calc = compute(state.raw, state.stations); render(); } else { $('thr').textContent = thr + ' cm'; $('thrMeta').textContent = thr; } };
 $('minus').addEventListener('click', () => setThr(thr - (thr > 10 ? 5 : 1)));
 $('plus').addEventListener('click', () => setThr(thr + (thr >= 10 ? 5 : 1)));
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && (!state || Date.now() - state.at > 30 * 6e4)) load(); });
@@ -447,15 +677,12 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 /* ---------- Schneefall ---------- */
 const cv = $('snow'), cx = cv.getContext('2d');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let W = 0, H = 0, flakes = [], target = 40, boost = 0, running = false;
+let W = 0, H = 0, flakes = [], target = 40, boost = 0;
 const sprite = document.createElement('canvas'); sprite.width = sprite.height = 32;
 { const g = sprite.getContext('2d'), rg = g.createRadialGradient(16, 16, 0, 16, 16, 16); rg.addColorStop(0, 'rgba(255,255,255,1)'); rg.addColorStop(.45, 'rgba(255,255,255,.85)'); rg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = rg; g.fillRect(0, 0, 32, 32); }
 function size(){ const d = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; cx.setTransform(d, 0, 0, d, 0, 0); }
 function mk(spread){ const z = Math.random(); return {x: Math.random() * W, y: spread ? Math.random() * H : -12, r: .7 + z * (1.6 + boost * .6), vy: .3 + z * (.8 + boost * .45), vx: (Math.random() - .5) * .25, ph: Math.random() * 6.28, a: .18 + z * .5}; }
-function paint(){
-  cx.clearRect(0, 0, W, H);
-  for (const f of flakes) { cx.globalAlpha = f.a; const r = f.r * 1.6; cx.drawImage(sprite, f.x - r, f.y - r, r * 2, r * 2); }
-}
+function paint(){ cx.clearRect(0, 0, W, H); for (const f of flakes) { cx.globalAlpha = f.a; const r = f.r * 1.6; cx.drawImage(sprite, f.x - r, f.y - r, r * 2, r * 2); } }
 function frame(){
   while (flakes.length < target) flakes.push(mk(true));
   if (flakes.length > target) flakes.length = target;
@@ -468,12 +695,12 @@ function setSnow(cmVal){
   if (reduce) { flakes = []; for (let i = 0; i < Math.min(target, 60); i++) flakes.push(mk(true)); paint(); }
 }
 size(); addEventListener('resize', () => { size(); if (reduce) paint(); });
-if (!reduce) { running = true; requestAnimationFrame(frame); }
+if (!reduce) requestAnimationFrame(frame);
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 
-const cached = LS.get('ns-cache-v1', null);
-if (cached && cached.raw) { try { state = {...cached, calc: compute(cached.raw)}; render(); } catch(e){ state = null; } }
+const cached = LS.get('ns-cache-v2', null);
+if (cached && cached.raw) { try { state = {...cached, calc: compute(cached.raw, cached.stations)}; render(); } catch(e){ state = null; } }
 $('thr').textContent = thr + ' cm'; $('thrMeta').textContent = thr;
 load();
 }
