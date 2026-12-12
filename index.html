@@ -181,13 +181,13 @@ th:first-child,td:first-child{text-align:left;padding-left:0}
       <li>Drei Modelle laufen parallel: GeoSphere Austria (C-LAEF, 1 km, danach ECMWF), DWD ICON (D2 2,2 km, danach EU/Global) und ECMWF IFS. Verwendet wird der Median.</li>
       <li>Neuschnee = Niederschlag × Schneeanteil. Unter 0 °C zählt alles als Schnee, zwischen 0 und 2 °C anteilig, darüber nichts. Ausgangswert 1 mm Wasser = 1 cm Neuschnee.</li>
       <li>Abgleich: Für Messstationen des Lawinenwarndienstes Tirol in der Nähe rechnet die App die Modelle für denselben Ort, dieselbe Höhe und denselben Zeitraum nach und vergleicht mit dem gemessenen Schneezuwachs (24/48/72 h, plus 10 % für die Setzung des Neuschnees). Der Korrekturfaktor fließt zur Hälfte ein, also gemittelt zwischen Modell und Messung; bei den Chiemgauer Alpen wegen der größeren Entfernung der Stationen zu einem Viertel.</li>
-      <li>Die Bergkulisse wird beim ersten Start aus Höhendaten (Copernicus, 90 m) berechnet und gespeichert. Die Schneegrenze darauf folgt der modellierten Schneelage.</li>
+      <li>Die Bergkulisse ist eine dem realen Panorama nachempfundene Illustration. Schneegrenze, Schneemenge und Dunst folgen der berechneten Schneelage und dem aktuellen Schneefall.</li>
       <li>Alle Werte sind berechnete Näherungen, keine Messung am Ort. Für Entscheidungen im Gelände gilt immer der Lawinenlagebericht.</li>
     </ul>
   </div>
   <div class="panel src">
     <h2>Quellen</h2>
-    <p style="margin:0 0 6px"><a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a> (CC BY 4.0), Modelle von GeoSphere Austria, Deutscher Wetterdienst und ECMWF; Höhendaten Copernicus DEM über Open-Meteo.</p>
+    <p style="margin:0 0 6px"><a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a> (CC BY 4.0), Modelle von GeoSphere Austria, Deutscher Wetterdienst und ECMWF.</p>
     <p style="margin:0">Lawinenberichte und Messstationen: <a href="https://lawinenwarndienst.bayern.de/">Lawinenwarndienst Bayern</a>, <a href="https://avalanche.report/">Lawinenwarndienst Tirol (Euregio)</a>, <a href="https://lawine.salzburg.at/">Lawinenwarndienst Salzburg</a>, abgerufen über avalanche.report.</p>
   </div>
 </section>
@@ -497,152 +497,147 @@ function drawChart(ai){
   const ro = new ResizeObserver(draw); ro.observe(s); observers.push(ro);
 }
 
-/* ---------- Bergkulisse aus Höhendaten ---------- */
-const VIEWS = {
-  hero: {lat:47.8620, lon:12.4450, az0:132, az1:280, nAz:100, d:[1.2,2,3,4,5,6,7,7.5,8,8.5,9,9.5,10,10.5,11,11.5,12,12.5,13,13.5,14,14.5,15,15.5,16,16.5,17,17.5,18,18.5,19,19.5,20,21,22.5,24,26,28,30,33,36,40,44,48]},
-  steinplatte: {lat:47.5715, lon:12.5640, az0:330, az1:425, nAz:46, d:[.8,1.3,1.8,2.3,2.8,3.3,3.8,4.4,5,5.8,6.8,8,9.5,11.5,14]},
-  hochfuegen: {lat:47.2700, lon:11.8320, az0:70, az1:190, nAz:46, d:[.6,1,1.5,2,2.5,3,3.6,4.3,5,6,7,8.5,10,12,15]},
-  lofer: {lat:47.5900, lon:12.7050, az0:190, az1:268, nAz:46, d:[.8,1.4,2,2.7,3.4,4.2,5,5.8,6.6,7.5,8.5,9.6,11,13,15]}
-};
-const CROP = {hero:{c:206, w:128, wNarrow:60}, kampenwand:{view:'hero', c:206, w:40}, steinplatte:{c:18, w:80}, hochfuegen:{c:130, w:100}, lofer:{c:228, w:70}};
-const terrain = {};
+/* ---------- Bergkulisse (illustriertes Gelände) ---------- */
 const DEG = Math.PI / 180;
-const dest = (lat, lon, az, d) => [lat + d * Math.cos(az * DEG) / 111.32, lon + d * Math.sin(az * DEG) / (111.32 * Math.cos(lat * DEG))];
-
-async function loadTerrain(id){
-  if (terrain[id]) return terrain[id];
-  const v = VIEWS[id], key = 'ns-terrain-v1-' + id, cached = LS.get(key, null);
-  if (cached && cached.E && cached.E.length === v.nAz * v.d.length) return terrain[id] = cached;
-  const pts = [[v.lat, v.lon]];
-  for (let i = 0; i < v.nAz; i++) { const az = v.az0 + (v.az1 - v.az0) * i / (v.nAz - 1); for (const d of v.d) pts.push(dest(v.lat, v.lon, az, d)); }
-  const res = new Array(pts.length);
-  const chunks = []; for (let i = 0; i < pts.length; i += 100) chunks.push(i);
-  let next = 0;
-  const worker = async () => { while (next < chunks.length) { const s = chunks[next++], part = pts.slice(s, s + 100);
-    const r = await fetch('https://api.open-meteo.com/v1/elevation?' + new URLSearchParams({latitude: part.map(p => p[0].toFixed(4)).join(','), longitude: part.map(p => p[1].toFixed(4)).join(',')}));
-    if (!r.ok) throw new Error('Höhendaten ' + r.status);
-    const j = await r.json(); (j.elevation || []).forEach((e, k) => res[s + k] = e); } };
-  await Promise.all([worker(), worker(), worker()]);
-  if (res.some(e => e == null || isNaN(e))) throw new Error('Höhendaten unvollständig');
-  const g = {h0: res[0] + 3, E: res.slice(1).map(e => Math.round(e))};
-  LS.set(key, g);
-  return terrain[id] = g;
-}
-
 function hash2(i, j){ let n = Math.imul(i, 374761393) + Math.imul(j, 668265263) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); n ^= n >>> 16; return (n & 65535) / 65535; }
 function vnoise(x, y){ const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
   const a = hash2(i, j), b = hash2(i + 1, j), c = hash2(i, j + 1), d = hash2(i + 1, j + 1); return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy; }
+const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+function ridged(x, y, o){ let s = 0, a = .5, f = 1; for (let i = 0; i < o; i++) { const n = 1 - Math.abs(2 * vnoise(x * f + i * 17.3, y * f - i * 9.1) - 1); s += a * n * n; a *= .5; f *= 2.03; } return s; }
+function segDist(x, y, x1, y1, x2, y2){ const dx = x2 - x1, dy = y2 - y1, l2 = dx * dx + dy * dy || 1e-9, t = clamp(((x - x1) * dx + (y - y1) * dy) / l2, 0, 1); return Math.hypot(x - x1 - t * dx, y - y1 - t * dy); }
+/* Gipfel: [x1,y1,x2,y2,Höhe,Steilheit] in km bzw. m; Blick in +y-Richtung, x nach rechts. 'mesa' = Plateau mit Felsabbruch */
+const pk = (x, y, H, s) => [x, y, x, y, H, s];
+const SCENES = {
+  chiemgau: {h0:521, base:520, lakeY:2.8, lake:518, rise:110, band:[9.5, 31, 700, 620], rough:90, treeline:1450, dmin:.5, dmax:44,
+    P:[[-1.5,13.3,1.2,13.45,1585,720], [1.2,13.45,4.3,13.0,1330,520], pk(-1.25,13.22,1669,1500), pk(-.82,13.28,1642,1650), pk(-.38,13.32,1654,1650), pk(.06,13.36,1626,1650), pk(.5,13.4,1612,1650),
+       [-4.4,14.9,-3.2,15.3,1587,470], [-.6,20.2,1.9,20.5,1808,430], [6.5,17.6,8.4,18.2,1569,330], [10.8,21.4,12.6,22.1,1596,420], [-12.9,12.3,-10.3,13.5,1748,410], [-12.9,6.2,-11.9,6.6,1674,440],
+       [-20.5,16.8,-17.3,18.2,1670,380], [-9.5,33,4.5,34.3,2250,640], pk(-6,33.4,2344,1600), pk(-3.2,33.6,2300,1700), pk(1,34,2280,1600), [-23,36,-15,37.5,2420,600], [-5,26,6.5,27.2,1650,480]],
+    marks:[{x:-12.4,y:6.4,k:'mast'}, {x:-1.25,y:13.22,k:'cross'}, {x:7.45,y:17.9,k:'hut'}]},
+  steinplatte: {h0:790, base:780, rise:120, band:[2.6, 16, 950, 380], rough:70, treeline:1550, dmin:.4, dmax:18,
+    P:[[-3.2,6.2,2.8,6.7,1869,1300,'mesa',.9], pk(-3.4,6.3,1840,700), [-8.5,8,-6,8.8,1650,420], [5.6,7.2,8.2,8,1530,420], [-1.5,10.5,3.5,11,1720,480]]},
+  hochfuegen: {h0:1485, base:1480, rise:180, band:[1.4, 12, 1750, 450], rough:45, treeline:1900, dmin:.35, dmax:15,
+    P:[[-3.6,4.2,-1.9,4.6,2499,650], [1.1,3.3,2.9,3.65,2431,620], [-1.9,4.6,1.1,3.3,2290,450], [4.4,5,6.2,5.6,2350,620], [-7.2,6,-5.4,6.6,2410,650]]},
+  lofer: {h0:645, base:640, rise:120, band:[2.4, 7, 900, 520], rough:120, treeline:1550, dmin:.4, dmax:18,
+    P:[[-4.4,7.2,4.4,7.6,2250,900], pk(-2.6,7.5,2480,1150), pk(-.6,7.3,2511,1200), pk(1.4,7.2,2413,1150), pk(3.1,7.6,2350,1100), pk(-4.1,7.6,2300,1050), pk(.4,7.9,2420,1150)]}
+};
+const CROP = {hero:{s:'chiemgau', c:2, w:128, wNarrow:62}, kampenwand:{s:'chiemgau', c:0, w:40}, steinplatte:{s:'steinplatte', c:0, w:84}, hochfuegen:{s:'hochfuegen', c:0, w:92}, lofer:{s:'lofer', c:0, w:76}};
 
-function renderTerrain(cv, id, crop, sc, mode){
-  const v = VIEWS[id], g = terrain[id]; if (!g) return false; const T0 = performance.now();
-  const W = cv.width, H = cv.height, nD = v.d.length, D = v.d, E = g.E;
-  const az0 = crop.c - crop.w / 2, az1 = crop.c + crop.w / 2;
-  const span = v.az1 - v.az0;
-  const raw = (az, d) => {
-    let fa = (((az - v.az0) % 360) + 360) % 360 / span * (v.nAz - 1); fa = clamp(fa, 0, v.nAz - 1.001);
-    let lo = 0, hi = nD - 2; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (D[m] <= d) lo = m; else hi = m - 1; } const j = lo;
-    const fd = clamp((d - D[j]) / (D[j + 1] - D[j]), 0, 1), i = Math.floor(fa), t = fa - i;
-    const row = k => { k = clamp(k, 0, v.nAz - 1); return E[k * nD + j] * (1 - fd) + E[k * nD + j + 1] * fd; };
-    const p0 = row(i - 1), p1 = row(i), p2 = row(i + 1), p3 = row(i + 2);
-    return p1 + .5 * t * (p2 - p0 + t * (2 * p0 - 5 * p1 + 4 * p2 - p3 + t * (3 * (p1 - p2) + p3 - p0)));
-  };
-  const elev = (az, d) => { const x = d * Math.sin(az * DEG), y = d * Math.cos(az * DEG), e = raw(az, d);
-    return e < 519.5 && e > 516 ? e : e + (vnoise(x * 1.9, y * 1.9) - .5) * 34 + (vnoise(x * 6.5, y * 6.5) - .5) * 11 + (vnoise(x * 21, y * 21) - .5) * 4; };
-  const S = mode === 'hero' ? 320 : 220, d0 = D[0], d1 = D[nD - 1];
-  const steps = []; for (let s = 0; s <= S; s++) steps.push(d0 * Math.pow(d1 / d0, s / S));
-  const ang = (e, d) => Math.atan2(e - g.h0 - 0.87 * d * d / 12.742, d * 1000) / DEG;
-  // Bildausschnitt bestimmen
+function sceneElev(S, x, y){
+  if (S.lake && y < S.lakeY + .45 * Math.sin(x * .6)) return S.lake;
+  let e = S.base + sstep(S.lakeY || 0, (S.lakeY || 0) + 7, y) * S.rise + (vnoise(x * .7, y * .7) - .5) * 60;
+  const m = sstep(S.band[0], S.band[0] + 3, y) * (1 - sstep(S.band[1] - 3, S.band[1], y));
+  if (m > 0) e = Math.max(e, e + (S.band[2] + ridged(x * .42, y * .42, 4) * S.band[3] - e) * m);
+  for (const p of S.P) { const d = segDist(x, y, p[0], p[1], p[2], p[3]);
+    const h = p[6] === 'mesa' ? (d < p[7] ? p[4] - d * 80 - vnoise(x * 3, y * 3) * 25 : p[4] - p[7] * 80 - (d - p[7]) * p[5] / (1 + .5 * (d - p[7]))) : p[4] - p[5] * d / (1 + .22 * d);
+    if (h > e) e = h; }
+  return e + (ridged(x * 1.7, y * 1.7, 3) - .32) * S.rough * sstep(750, 1300, e) + (vnoise(x * 7, y * 7) - .5) * 12;
+}
+
+function renderTerrain(cv, crop, sc, mode){
+  const S = SCENES[crop.s], W = cv.width, H = cv.height, T0 = performance.now();
+  const az0 = crop.c - crop.w / 2, az1 = crop.c + crop.w / 2, aw = az1 - az0;
+  const elev = (x, y) => sceneElev(S, x, y);
+  const N = mode === 'hero' ? 360 : 240, steps = [];
+  for (let s = 0; s <= N; s++) steps.push(S.dmin * Math.pow(S.dmax / S.dmin, s / N));
+  const ang = (e, d) => Math.atan2(e - S.h0 - .87 * d * d / 12.742, d * 1000) / DEG;
   let aTop = -90, aBot = 90;
-  for (let c = 0; c < W; c += 4) { const az = az0 + (az1 - az0) * c / (W - 1);
-    aBot = Math.min(aBot, ang(raw(az, steps[0]), steps[0]));
-    for (let s = 0; s <= S; s += 3) aTop = Math.max(aTop, ang(raw(az, steps[s]), steps[s])); }
-  const fill = mode === 'hero' ? .74 : .82, natural = W / (az1 - az0);
-  const scale = Math.min(H * fill / Math.max(.3, aTop - aBot), natural * (mode === 'hero' ? 4.2 : 4.5));
+  for (let c = 0; c < W; c += 6) { const a = (az0 + aw * c / (W - 1)) * DEG, sa = Math.sin(a), ca = Math.cos(a);
+    aBot = Math.min(aBot, ang(elev(steps[0] * sa, steps[0] * ca), steps[0]));
+    for (let s = 0; s <= N; s += 4) { const d = steps[s]; aTop = Math.max(aTop, ang(elev(d * sa, d * ca), d)); } }
+  const fill = mode === 'hero' ? .76 : .84, natural = W / aw;
+  const scale = Math.min(H * fill / Math.max(.3, aTop - aBot), natural * (mode === 'hero' ? 4.2 : 4.8));
   const yOf = a => H - (a - aBot) * scale;
   const ctx = cv.getContext('2d'), img = ctx.createImageData(W, H), px = img.data;
-  const L = [Math.sin(65 * DEG) * Math.cos(32 * DEG), Math.cos(65 * DEG) * Math.cos(32 * DEG), Math.sin(32 * DEG)];
-  const vis = 34 - sc.haze * 26, fog = [.16, .24, .38];
+  const Ll = Math.hypot(-.55, -.6, .62), L = [-.55 / Ll, -.6 / Ll, .62 / Ll];
+  const vis = 40 - sc.haze * 22, fog = [.17, .25, .39];
   for (let c = 0; c < W; c++) {
-    const az = az0 + (az1 - az0) * c / (W - 1), sa = Math.sin(az * DEG), ca = Math.cos(az * DEG);
-    let yMin = H, prev = null;
-    for (let s = 0; s <= S && yMin > 0; s++) {
-      const d = steps[s], e = elev(az, d), y = Math.floor(yOf(ang(e, d)));
-      if (y >= yMin) { prev = null; continue; }
-      // Normale aus Nachbarn
-      const dd = Math.max(.04, d * .012), da = (dd / d) / DEG;
-      const gr = (elev(az, d + dd) - elev(az, d - dd)) / (2 * dd * 1000);
-      const gc = (elev(az + da, d) - elev(az - da, d)) / (2 * dd * 1000);
-      const gx = sa * gr + ca * gc, gy = ca * gr - sa * gc;
-      const nl = Math.hypot(gx, gy, 1), nx = -gx / nl, ny = -gy / nl, nz = 1 / nl;
-      const slope = Math.acos(nz) / DEG;
+    const a = (az0 + aw * c / (W - 1)) * DEG, sa = Math.sin(a), ca = Math.cos(a);
+    let yMin = H, prev = null, dPrev = steps[0];
+    const sample = d => {
+      const x = d * sa, y = d * ca, e = elev(x, y), yy0 = Math.floor(yOf(ang(e, d)));
+      if (yy0 >= yMin) return null;
+      const dd = Math.max(.02, d * .008);
+      const gx = (elev(x + dd, y) - elev(x - dd, y)) / (2 * dd * 1000), gy = (elev(x, y + dd) - elev(x, y - dd)) / (2 * dd * 1000);
+      const nl = Math.hypot(gx, gy, 1), nx = -gx / nl, ny = -gy / nl, nz = 1 / nl, slope = Math.acos(nz) / DEG;
       const lam = Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]);
-      const x = d * sa, yk = d * ca, nf = 1 / (1 + d / 9), n1 = vnoise(x * 3.1, yk * 3.1), n2 = vnoise(x * 9 * nf, yk * 9 * nf);
-      let col, shade = .34 + .8 * lam;
-      const water = e < 519.6 && e > 516 && slope < 1.5;
-      if (water) { const r = .5 + .5 * vnoise(c * .02, s * .4); col = [.10 + .06 * r, .15 + .08 * r, .24 + .1 * r]; shade = 1; }
+      const nf = 1 / (1 + d / 10), n1 = vnoise(x * 3.1 + e / 260, y * 3.1 - e / 310), n2 = .38 * vnoise(x * 16 * nf + e / 70, y * 16 * nf - e / 90) + .38 * vnoise(y * 13 * nf - e / 85, x * 13 * nf + e / 64) + .24 * vnoise(x * 4, y * 4);
+      let col, shade = .26 + .9 * lam;
+      const water = S.lake && e <= S.lake + .01;
+      if (water) { const r = .5 + .5 * vnoise(c * .015, d * 3); col = [.09 + .05 * r, .14 + .07 * r, .23 + .1 * r]; shade = 1; }
       else {
-        const snowLine = sc.line + (n1 - .5) * 220;
-        const maxSl = 28 + 30 * sc.white + (n2 - .5) * 14;
-        const tree = sc.treeline + (n1 - .5) * 260;
-        const forest = e < tree && slope < 40 && n2 > .28 - (e < tree - 300 ? .2 : 0);
-        const isSnow = e > snowLine && slope < maxSl;
-        if (forest) {
-          col = [.07, .12, .11];
-          if (isSnow) { const k = clamp(.12 + .32 * sc.white * (.6 + .6 * sc.fresh) * (n2 + .15), 0, .55); col = col.map((v2, q) => v2 * (1 - k) + [.82, .87, .95][q] * k); }
-        } else if (isSnow) col = [.95, .97, 1.0];
-        else if (slope > 34 || e > tree + 150) { const r = .82 + .3 * n2; col = [.46 * r, .47 * r, .5 * r]; }
-        else col = [.26, .29, .22];
-        if (isSnow && !forest) shade = .46 + .62 * lam;
+        const ledge = vnoise(e / 38, x * 1.3 + y * .8), snowLine = sc.line + (n1 - .5) * 220, maxSl = 31 + 22 * sc.white + (n1 - .5) * 6 + (ledge - .5) * 22;
+        const tree = S.treeline + (n1 - .5) * 240;
+        const forest = e < tree && slope < 40 && n2 > .34 - (e < tree - 350 ? .2 : 0);
+        const sn = sstep(snowLine - 70, snowLine + 70, e) * sstep(maxSl + 7, maxSl - 7, slope);
+        if (forest) { col = [.06, .11, .1];
+          const k = sn * clamp((.06 + .42 * sc.fresh * sc.white) * (.45 + n2), 0, .5); col = col.map((v2, q) => v2 * (1 - k) + [.82, .87, .95][q] * k); }
+        else {
+          const r0 = .74 + .34 * n2, bare = slope > 33 || e > tree + 150 ? [.47 * r0, .47 * r0, .5 * r0] : [.27, .3, .22];
+          col = bare.map((v2, q) => v2 * (1 - sn) + [.95, .97, 1][q] * sn);
+          shade = shade * (1 - sn) + (.34 + .78 * lam) * sn;
+        }
       }
-      let r = col[0] * shade, gg = col[1] * shade, b = col[2] * shade;
-      if (!water) { r *= .92; gg *= .95; }
-      const fa = 1 - Math.exp(-d / vis) * (1 - sc.haze * .35);
-      r = r * (1 - fa) + fog[0] * fa; gg = gg * (1 - fa) + fog[1] * fa; b = b * (1 - fa) + fog[2] * fa;
-      const R8 = clamp(r * 255, 0, 255), G8 = clamp(gg * 255, 0, 255), B8 = clamp(b * 255, 0, 255);
-      const y0 = Math.max(0, y), span = yMin - y0;
-      for (let yy = y0; yy < yMin; yy++) { const o = (yy * W + c) * 4, q = prev && span > 1 && span < 7 ? (yy - y0) / span * .85 : 0;
-        px[o] = R8 * (1 - q) + (prev ? prev[0] : R8) * q; px[o + 1] = G8 * (1 - q) + (prev ? prev[1] : G8) * q; px[o + 2] = B8 * (1 - q) + (prev ? prev[2] : B8) * q; px[o + 3] = 255; }
-      prev = [R8, G8, B8]; yMin = y0;
+      let r = col[0] * shade, g = col[1] * shade, b = col[2] * shade;
+      const fa = 1 - Math.exp(-d / vis) * (1 - sc.haze * .2);
+      r = r * (1 - fa) + fog[0] * fa; g = g * (1 - fa) + fog[1] * fa; b = b * (1 - fa) + fog[2] * fa;
+      return [yy0, clamp(r * 255, 0, 255), clamp(g * 255, 0, 255), clamp(b * 255, 0, 255)];
+    };
+    const emit = smp => {
+      const y0 = Math.max(0, smp[0]), span = yMin - y0;
+      for (let yy = y0; yy < yMin; yy++) { const o = (yy * W + c) * 4, q = prev && span > 1 && span < 9 ? (yy - y0) / span * .85 : 0;
+        px[o] = smp[1] * (1 - q) + (prev ? prev[1] : smp[1]) * q; px[o + 1] = smp[2] * (1 - q) + (prev ? prev[2] : smp[2]) * q; px[o + 2] = smp[3] * (1 - q) + (prev ? prev[3] : smp[3]) * q; px[o + 3] = 255; }
+      prev = smp; yMin = y0;
+    };
+    for (let s = 0; s <= N && yMin > 0; s++) {
+      const d = steps[s], smp = sample(d);
+      if (!smp) { prev = null; dPrev = d; continue; }
+      if (s && yMin - smp[0] > 3) { const k = Math.min(28, Math.ceil((yMin - smp[0]) / 2));
+        for (let q = 1; q < k && yMin > 0; q++) { const sq = sample(dPrev + (d - dPrev) * q / k); if (sq) emit(sq); } }
+      if (smp[0] < yMin) emit(smp);
+      dPrev = d;
     }
     if (mode === 'hero') for (let yy = 0; yy < yMin; yy++) { const o = (yy * W + c) * 4, t = yy / H;
-      px[o] = (6 + 30 * t + sc.haze * 25) | 0; px[o + 1] = (16 + 44 * t + sc.haze * 30) | 0; px[o + 2] = (31 + 62 * t + sc.haze * 35) | 0; px[o + 3] = 255; }
+      px[o] = 6 + 30 * t + sc.haze * 25; px[o + 1] = 16 + 44 * t + sc.haze * 30; px[o + 2] = 31 + 62 * t + sc.haze * 35; px[o + 3] = 255; }
   }
   ctx.putImageData(img, 0, 0);
+  if (mode === 'hero' && S.marks) {
+    const u = Math.max(1, W / 700);
+    for (const m of S.marks) {
+      const d = Math.hypot(m.x, m.y), az = Math.atan2(m.x, m.y) / DEG; if (az < az0 || az > az1) continue;
+      const X = (az - az0) / aw * (W - 1), Y = yOf(ang(elev(m.x, m.y), d)) + u;
+      ctx.fillStyle = ctx.strokeStyle = 'rgba(14,24,40,.95)'; ctx.lineWidth = u;
+      if (m.k === 'mast') { ctx.fillRect(X - u * .6, Y - 13 * u, u * 1.2, 13 * u); ctx.fillStyle = '#ff5a4f'; ctx.beginPath(); ctx.arc(X, Y - 13 * u, 1.3 * u, 0, 6.3); ctx.fill(); }
+      else if (m.k === 'cross') { ctx.fillRect(X - u * .5, Y - 9 * u, u, 9 * u); ctx.fillRect(X - 2.6 * u, Y - 6.8 * u, 5.2 * u, u); }
+      else { ctx.beginPath(); ctx.moveTo(X - 4 * u, Y - 3 * u); ctx.lineTo(X, Y - 6.5 * u); ctx.lineTo(X + 4 * u, Y - 3 * u); ctx.lineTo(X + 4 * u, Y); ctx.lineTo(X - 4 * u, Y); ctx.fill(); ctx.fillStyle = '#ffd27a'; ctx.fillRect(X - 1.2 * u, Y - 2.4 * u, 1.4 * u, 1.4 * u); }
+    }
+  }
   window.__rt = (window.__rt || []).concat(Math.round(performance.now() - T0));
   return true;
 }
 
 const sceneCache = {};
-function paintCanvas(cv, id, cropKey, sc, mode){
-  const crop = {...CROP[cropKey]}; const vid = crop.view || id;
-  if (!terrain[vid]) return false;
+function paintCanvas(cv, cropKey, sc, mode){
+  const crop = {...CROP[cropKey]};
   const dpr = Math.min(mode === 'hero' ? 2 : 1.5, devicePixelRatio || 1);
   const cw = cv.clientWidth, ch = cv.clientHeight; if (!cw || !ch) return false;
   if (mode === 'hero' && cw < 700) crop.w = clamp(cw / 6.2, crop.wNarrow, crop.w);
   const W = Math.round(cw * dpr), H = Math.round(ch * dpr);
-  const key = [vid, cropKey, W, H, Math.round(sc.line / 25), Math.round(sc.white * 20), Math.round(sc.haze * 10), Math.round(sc.fresh * 5)].join('|');
+  const key = [cropKey, W, H, Math.round(sc.line / 25), Math.round(sc.white * 20), Math.round(sc.haze * 10), Math.round(sc.fresh * 5)].join('|');
   let off = sceneCache[key];
-  if (!off) { off = document.createElement('canvas'); off.width = W; off.height = H; if (!renderTerrain(off, vid, crop, sc, mode)) return false; sceneCache[key] = off; }
+  if (!off) { off = document.createElement('canvas'); off.width = W; off.height = H; renderTerrain(off, crop, sc, mode); sceneCache[key] = off; }
   cv.width = W; cv.height = H; cv.getContext('2d').drawImage(off, 0, 0);
   return true;
 }
 
-let terrainBusy = false;
-async function scenery(){
+function scenery(){
   if (!state) return;
   const areas = state.calc.areas;
-  const paintAll = () => {
-    const ok = paintCanvas($('panoCv'), 'hero', 'hero', snowScene(areas[0]), 'hero');
-    if (ok) $('pano').classList.add('ready');
-    areas.forEach((a, ai) => { const cv = $('bg' + ai); if (cv) paintCanvas(cv, a.view === 'kampenwand' ? 'hero' : a.view, a.view, snowScene(a), 'card'); });
-  };
-  setTimeout(paintAll, 30);
-  if (terrainBusy) return; terrainBusy = true;
-  try {
-    for (const id of ['hero', 'steinplatte', 'hochfuegen', 'lofer']) { if (!terrain[id]) { try { await loadTerrain(id); } catch(e) {} setTimeout(paintAll, 0); } }
-  } finally { terrainBusy = false; }
+  setTimeout(() => {
+    try { if (paintCanvas($('panoCv'), 'hero', snowScene(areas[0]), 'hero')) $('pano').classList.add('ready'); } catch(e){}
+    areas.forEach((a, ai) => { const cv = $('bg' + ai); if (cv) try { paintCanvas(cv, a.view, snowScene(a), 'card'); } catch(e){} });
+  }, 30);
 }
-let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => state && scenery(), 250); });
+let rz, lastW = innerWidth; addEventListener('resize', () => { if (innerWidth === lastW) return; lastW = innerWidth; clearTimeout(rz); rz = setTimeout(() => state && scenery(), 250); });
 
 /* ---------- Laden ---------- */
 async function load(){
