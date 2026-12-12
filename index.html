@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Neuschnee</title>
+<meta name="claude:search" content="Eine Web-App für das iPhone, die Neuschnee und Schneefall für ausgewählte Gebiete in den Alpen aus Wettermodellen berechnet und mit animiertem Schneefall darstellt. Zu jedem Gebiet zeigt sie Neuschnee der letzten und kommenden Tage, eine Stundengrafik, eine 7-Tage-Prognose und die Lawinenwarnstufe. Gestaltung: nachtblau mit fallenden Schneeflocken und Bergsilhouette, ähnlich einer Schneebericht- oder Ski-Wetter-App.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a1628">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Neuschnee">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-512.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ruhig, präzise, wie eine Bergstation-Anzeigetafel in der Nacht.
+   IDEA: Schneepegel – jedes Gebiet ist eine Messtafel, der Himmel darüber schneit so stark wie es tatsächlich schneit.
+   PICTURE: Vollflächiger Schneefall über einer geschichteten Bergsilhouette, darin die große Neuschnee-Zahl.
+   COLOUR and TYPE: Nachtblau, Schneeweiß, Eisblau als Akzent; EAWS-Farben nur für Lawinenstufen. Barlow Condensed für Zahlen, Barlow für Text.
+   LAYOUT: Hero mit Status und größter Zahl, darunter Gebietstafeln (1 Spalte am Handy, 2 ab 720px), Einstellungen, Methode, Quellen. */
+:root{color-scheme:dark;--bg:#0a1628;--bg2:#10223b;--card:#132a47;--line:#24405f;--ink:#eef4fb;--mute:#9db2c9;--ice:#8fd8ff;--warm:#ffd27a;--safe-b:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.num{font-family:"Barlow Condensed",Barlow,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+button{font:inherit;color:inherit}
+a{color:var(--ice)}
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{position:relative;padding:calc(env(safe-area-inset-top,0px) + 28px) max(5vw,18px) 0;background:linear-gradient(180deg,#06101f 0%,#0b1b33 55%,var(--bg) 100%);overflow:hidden}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:1240px;margin:0 auto}
+.brand{font:600 15px/1 Barlow,sans-serif;letter-spacing:.02em;color:var(--mute);display:flex;align-items:center;gap:8px}
+.brand svg{width:18px;height:18px}
+.iconbtn{width:44px;height:44px;border-radius:22px;border:1px solid var(--line);background:rgba(255,255,255,.04);display:grid;place-items:center;cursor:pointer}
+.iconbtn:focus-visible,.step button:focus-visible,summary:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
+.iconbtn svg{width:20px;height:20px}
+.iconbtn.busy svg{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.status{max-width:1240px;margin:22px auto 0;position:relative;z-index:2}
+.status h1{font:700 clamp(40px,9vw,64px)/1.02 "Barlow Condensed",sans-serif;margin:0;text-wrap:balance}
+.status p{margin:10px 0 0;color:var(--mute);max-width:56ch}
+.big{display:flex;align-items:baseline;gap:10px;margin-top:18px}
+.big b{font:700 clamp(84px,24vw,150px)/.9 "Barlow Condensed",sans-serif;letter-spacing:-.01em}
+.big span{font:600 24px/1.1 "Barlow Condensed",sans-serif;color:var(--mute)}
+.big small{display:block;font:500 16px/1.3 Barlow,sans-serif;color:var(--mute)}
+.hero.alarm .big b{color:#fff;text-shadow:0 0 28px rgba(143,216,255,.7)}
+.hero.alarm h1{color:#fff}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:16px;padding:5px 12px;font:600 14px/1.4 Barlow,sans-serif;background:rgba(143,216,255,.14);color:var(--ice);margin-top:14px}
+.hero.alarm .pill{background:#fff;color:#0a1628}
+.ridge{display:block;width:100%;height:clamp(110px,22vw,220px);margin-top:-10px}
+.meta{max-width:1240px;margin:0 auto;padding:0 max(5vw,18px);color:var(--mute);font-size:13px;display:flex;flex-wrap:wrap;gap:4px 14px;position:relative;top:-6px}
+.warn{max-width:1240px;margin:6px auto 0;padding:10px 14px;border-radius:12px;background:rgba(255,210,122,.12);color:var(--warm);font-size:14px}
+.warn:empty{display:none}
+</style>
+<header class="hero" id="hero">
+  <div class="top">
+    <div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9 3.5l3 2.5 3-2.5M9 20.5l3-2.5 3 2.5"/></svg>Neuschnee</div>
+    <button class="iconbtn" id="refresh" aria-label="Daten aktualisieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg></button>
+  </div>
+  <div class="status">
+    <h1 id="headline">Daten werden geladen</h1>
+    <p id="subline">Modellwerte von GeoSphere Austria, DWD und ECMWF werden abgerufen.</p>
+    <div class="big" id="big" hidden><b class="num" id="bigNum">–</b><span>cm<small id="bigLbl"></small></span></div>
+    <div class="pill" id="pill" hidden></div>
+    <div class="warn" id="warn"></div>
+  </div>
+  <svg class="ridge" viewBox="0 0 1200 220" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a4a73"/><stop offset="1" stop-color="#132a47"/></linearGradient>
+      <linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c3657"/><stop offset="1" stop-color="#0e2038"/></linearGradient>
+      <linearGradient id="g3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#132a47"/><stop offset="1" stop-color="#0a1628"/></linearGradient>
+    </defs>
+    <path fill="url(#g1)" d="M0 150 L90 95 L150 120 L240 40 L310 92 L370 70 L455 128 L540 58 L610 18 L690 84 L760 60 L850 118 L930 52 L1010 98 L1080 70 L1200 120 V220 H0Z"/>
+    <path fill="#e9f3ff" opacity=".9" d="M240 40 L270 62 L258 60 L246 70 L232 58 L222 56Z M610 18 L648 48 L632 46 L620 58 L606 44 L590 42Z M930 52 L962 76 L948 74 L936 84 L922 72 L912 70Z"/>
+    <path fill="url(#g2)" d="M0 178 L120 128 L210 160 L330 104 L420 150 L520 118 L640 168 L760 110 L880 156 L990 124 L1100 162 L1200 140 V220 H0Z"/>
+    <path fill="#dbe9f8" opacity=".55" d="M330 104 L352 118 L340 118 L330 126 L318 118 L308 118Z M760 110 L784 126 L770 124 L760 134 L748 124 L736 124Z"/>
+    <path fill="url(#g3)" d="M0 200 L160 170 L300 196 L460 166 L640 200 L820 172 L980 198 L1200 176 V220 H0Z"/>
+  </svg>
+</header>
+<div class="meta"><span id="stamp">Noch kein Datenstand</span><span>Schwelle <b class="num" id="thrMeta">10</b> cm / 24 h</span></div>
+
+<style>
+main{max-width:1240px;margin:0 auto;padding:8px max(5vw,18px) 24px;position:relative;z-index:2}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+@media(min-width:720px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.card{background:linear-gradient(180deg,var(--card),#0f2440);border-radius:20px;padding:18px 18px 8px;position:relative;overflow:hidden}
+.card.on{box-shadow:0 0 0 1.5px rgba(255,255,255,.85),0 10px 40px -10px rgba(143,216,255,.45)}
+.card.soon{box-shadow:0 0 0 1px rgba(143,216,255,.5)}
+.ch{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.ch h2{font:700 28px/1.05 "Barlow Condensed",sans-serif;margin:0}
+.ch p{margin:2px 0 0;color:var(--mute);font-size:14px}
+.dng{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:3px;text-decoration:none}
+.lvl{display:inline-flex;align-items:center;gap:6px;border-radius:8px;padding:3px 9px;font:600 14px/1.3 Barlow,sans-serif;color:#111;white-space:nowrap}
+.lvl i{font:700 17px/1 "Barlow Condensed",sans-serif;font-style:normal}
+.l0{background:#3a5170;color:var(--ink)}.l1{background:#ccff66}.l2{background:#ffff00}.l3{background:#ff9900}.l4{background:#ff0000;color:#fff}.l5{background:repeating-linear-gradient(45deg,#000 0 6px,#ff0000 6px 12px);color:#fff}
+.dng small{color:var(--mute);font-size:12px;white-space:nowrap}
+.hl{display:flex;align-items:baseline;gap:8px;margin:14px 0 2px}
+.hl b{font:700 64px/.95 "Barlow Condensed",sans-serif}
+.hl span{color:var(--mute);font-size:14px;line-height:1.3}
+.card.on .hl b{text-shadow:0 0 22px rgba(143,216,255,.65)}
+.hl .tag{display:inline-block;border-radius:99px;padding:2px 10px;font:600 13px/1.5 Barlow,sans-serif;background:#fff;color:#0a1628;margin-left:4px;vertical-align:middle}
+.hl .tag.soon{background:rgba(143,216,255,.18);color:var(--ice)}
+.six{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border-radius:12px;overflow:hidden;margin:12px 0}
+.six div{background:#112640;padding:8px 10px}
+.six small{display:block;color:var(--mute);font-size:12px;line-height:1.3}
+.six b{font:600 22px/1.2 "Barlow Condensed",sans-serif;white-space:nowrap}
+.six .f b{color:var(--ice)}
+.fig{position:relative;height:96px;margin:4px 0 2px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.facts{display:flex;flex-wrap:wrap;gap:4px 16px;color:var(--mute);font-size:13px;padding:6px 0 10px}
+.facts b{color:var(--ink);font-weight:600}
+details{border-top:1px solid var(--line);margin:0 -18px;padding:0 18px}
+summary{list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;color:var(--ice);font-weight:600;font-size:15px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";width:9px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin:-4px 4px 0 0;transition:transform .2s}
+details[open] summary::after{transform:rotate(-135deg);margin-top:4px}
+.det{padding:2px 0 16px}
+.det h3{font:600 13px/1.3 Barlow,sans-serif;color:var(--mute);margin:16px 0 6px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-weight:500;color:var(--mute);font-size:12px;text-align:right;padding:4px 6px;border-bottom:1px solid var(--line)}
+td{padding:6px;text-align:right;border-bottom:1px solid rgba(36,64,95,.5)}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+.days{display:grid;gap:4px}
+.day{display:grid;grid-template-columns:6.4em minmax(0,1fr) 3.6em;white-space:nowrap;align-items:center;gap:8px;font-size:14px}
+.day .bar{height:12px;border-radius:6px;background:rgba(255,255,255,.06);overflow:hidden}
+.day .bar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#cfe9ff,#fff)}
+.day .v{text-align:right;font:600 16px/1 "Barlow Condensed",sans-serif;white-space:nowrap}
+.day.hit .v{color:#fff}.day.hit .bar i{box-shadow:0 0 10px rgba(143,216,255,.8)}
+.aval p{margin:4px 0;font-size:14px}
+.mut{color:var(--mute)}
+.empty{padding:40px 0;color:var(--mute);text-align:center}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:8em;margin-inline-start:-8.5em;color:var(--mute)}.stack td:first-child{padding-inline-start:0;font-weight:600}.stack td:first-child::before{display:none}}
+</style>
+<main>
+  <div class="grid" id="grid"><div class="empty">Gebiete werden berechnet …</div></div>
+</main>
+
+<style>
+.band{max-width:1240px;margin:0 auto;padding:8px max(5vw,18px) calc(40px + var(--safe-b));position:relative;z-index:2}
+.panel{background:var(--bg2);border-radius:20px;padding:18px;margin-top:16px}
+.panel h2{font:700 24px/1.1 "Barlow Condensed",sans-serif;margin:0 0 8px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.step{display:flex;align-items:center;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.step button{width:48px;height:48px;border:0;background:rgba(255,255,255,.04);font-size:24px;cursor:pointer}
+.step output{min-width:84px;text-align:center;font:600 24px/1 "Barlow Condensed",sans-serif}
+.panel p,.panel li{color:var(--mute);font-size:15px}
+.panel ul{padding-left:18px;margin:6px 0 0}
+.panel li{margin:4px 0}
+.src{font-size:13px;color:var(--mute)}
+</style>
+<section class="band">
+  <div class="panel">
+    <div class="row">
+      <div><h2>Neuschnee-Schwelle</h2><p style="margin:0">Ab dieser Menge in 24 h schlägt die App an.</p></div>
+      <div class="step"><button id="minus" aria-label="Schwelle verringern">−</button><output id="thr" class="num">10 cm</output><button id="plus" aria-label="Schwelle erhöhen">+</button></div>
+    </div>
+  </div>
+  <div class="panel">
+    <h2>So rechnet die App</h2>
+    <ul>
+      <li>Je Gebiet werden Messpunkte auf Berg- und Talhöhe abgefragt. Die Temperatur wird von Open-Meteo auf die exakte Höhe des Punkts umgerechnet.</li>
+      <li>Drei Modelle werden parallel geholt: GeoSphere Austria (C-LAEF, 1 km, danach ECMWF), DWD ICON (D2 2,2 km, danach EU/Global) und ECMWF IFS. Angezeigt wird der Median.</li>
+      <li>Neuschnee = Niederschlag × Schneeanteil. Unter 0 °C zählt alles als Schnee, zwischen 0 und 2 °C anteilig, darüber nichts. Umrechnung 1 mm Wasser = 1 cm Neuschnee.</li>
+      <li>„Letzte 24 h“ sind Modellwerte der zurückliegenden Stunden, keine Messung. Für Entscheidungen im Gelände gilt immer der Lawinenlagebericht.</li>
+    </ul>
+  </div>
+  <div class="panel src">
+    <h2>Quellen</h2>
+    <p style="margin:0 0 6px"><a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a> (CC BY 4.0), Modelle von GeoSphere Austria, Deutscher Wetterdienst und ECMWF.</p>
+    <p style="margin:0">Lawinenberichte: <a href="https://lawinenwarndienst.bayern.de/">Lawinenwarndienst Bayern</a>, <a href="https://avalanche.report/">Lawinenwarndienst Tirol (Euregio)</a>, <a href="https://lawine.salzburg.at/">Lawinenwarndienst Salzburg</a>, abgerufen über avalanche.report.</p>
+  </div>
+</section>
+
+<canvas id="snow" aria-hidden="true"></canvas>
+
+<script>
+{
+const TZ = 'Europe/Berlin';
+const MODELS = [
+  {id:'geosphere_seamless', label:'GeoSphere'},
+  {id:'dwd_icon_seamless', label:'ICON'},
+  {id:'ecmwf_ifs', label:'ECMWF'}
+];
+const LWD_LINK = {'DE-BY':'https://lawinenwarndienst.bayern.de/','AT-07':'https://avalanche.report/','AT-05':'https://lawine.salzburg.at/'};
+const AREAS = [
+  {id:'chiemgau', name:'Chiemgauer Alpen', sub:'Kampenwand · Hochfelln · Winklmoosalm', lwd:{file:'DE-BY', regions:['DE-BY-52','DE-BY-51']}, points:[
+    {n:'Kampenwand', lat:47.7553, lon:12.3657, el:1669, berg:true},
+    {n:'Hochfelln', lat:47.7626, lon:12.5574, el:1674, berg:true},
+    {n:'Winklmoosalm', lat:47.6650, lon:12.5420, el:1160},
+    {n:'Aschau i. Ch.', lat:47.7770, lon:12.3220, el:615}]},
+  {id:'steinplatte', name:'Steinplatte', sub:'Waidring · Winklmoosalm', lwd:{file:'AT-07', regions:['AT-07-06']}, points:[
+    {n:'Steinplatte Bergstation', lat:47.6100, lon:12.5810, el:1860, berg:true},
+    {n:'Waidring Tal', lat:47.5840, lon:12.5770, el:780}]},
+  {id:'hochfuegen', name:'Hochfügen', sub:'Zillertal · Tuxer Alpen', lwd:{file:'AT-07', regions:['AT-07-16','AT-07-15']}, points:[
+    {n:'Waidoffen Bergstation', lat:47.2500, lon:11.8700, el:2430, berg:true},
+    {n:'Hochfügen Ort', lat:47.2630, lon:11.8440, el:1480}]},
+  {id:'lofer', name:'Lofer', sub:'Almenwelt Lofer · Saalachtal', lwd:{file:'AT-05', regions:['AT-05-18']}, points:[
+    {n:'Grubhörndl', lat:47.5960, lon:12.6500, el:1747, berg:true},
+    {n:'Lofer Tal', lat:47.5840, lon:12.6930, el:640}]}
+];
+const PTS = AREAS.flatMap((a, ai) => a.points.map((p, pi) => ({...p, ai, pi})));
+const DANGER = {low:1, moderate:2, considerable:3, high:4, very_high:5};
+const DNAME = ['keine Einstufung','gering','mäßig','erheblich','groß','sehr groß'];
+const PROB = {new_snow:'Neuschnee', wind_slab:'Triebschnee', persistent_weak_layers:'Altschnee', wet_snow:'Nassschnee', gliding_snow:'Gleitschnee', cornices:'Wechten', favourable_situation:'Günstige Situation', no_distinct_avalanche_problem:'Kein ausgeprägtes Problem'};
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS = {
+  get(k, d){ try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch(e){ return d; } },
+  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+};
+const fmtDate = (d, o) => new Intl.DateTimeFormat('de-DE', {timeZone:TZ, ...o}).format(d);
+const dayKey = d => new Intl.DateTimeFormat('en-CA', {timeZone:TZ, year:'numeric', month:'2-digit', day:'2-digit'}).format(d);
+const cm = v => v == null || isNaN(v) ? '–' : (v > 0 && v < 0.5 ? '<1' : String(Math.round(v)));
+
+let thr = Number(LS.get('ns-threshold', 10)) || 10;
+let state = null, busy = false;
+
+/* ---------- Daten holen ---------- */
+async function fetchModel(m){
+  const q = new URLSearchParams({
+    latitude: PTS.map(p => p.lat).join(','), longitude: PTS.map(p => p.lon).join(','),
+    elevation: PTS.map(p => p.el).join(','),
+    hourly: 'precipitation,temperature_2m,freezing_level_height',
+    models: m.id, past_days: '3', forecast_days: '7', timeformat: 'unixtime', timezone: TZ
+  });
+  const r = await fetch('https://api.open-meteo.com/v1/forecast?' + q);
+  if (!r.ok) throw new Error(m.label + ': HTTP ' + r.status);
+  const j = await r.json();
+  return Array.isArray(j) ? j : [j];
+}
+const isoDay = off => dayKey(new Date(Date.now() + off * 864e5));
+async function fetchBulletin(file, date){
+  const r = await fetch(`https://static.avalanche.report/eaws_bulletins/${date}/${date}-${file}.json`);
+  if (!r.ok) throw new Error(file + ' ' + r.status);
+  return r.json();
+}
+async function loadAval(){
+  const files = [...new Set(AREAS.map(a => a.lwd.file))], out = {};
+  await Promise.all(files.map(async f => {
+    let cur = null, next = null;
+    try { cur = await fetchBulletin(f, isoDay(0)); } catch(e){ try { cur = await fetchBulletin(f, isoDay(-1)); } catch(e2){} }
+    try { next = await fetchBulletin(f, isoDay(1)); } catch(e){}
+    out[f] = {cur, next};
+  }));
+  return out;
+}
+
+/* ---------- Rechnen ---------- */
+const snowFrac = T => T == null ? 0 : T <= 0 ? 1 : T >= 2 ? 0 : 1 - T / 2;
+const median = a => { const v = a.filter(x => x != null && !isNaN(x)).sort((x, y) => x - y); if (!v.length) return null; const m = v.length >> 1; return v.length % 2 ? v[m] : (v[m-1] + v[m]) / 2; };
+const sum = (a, i0, i1) => { let s = 0, n = 0; for (let i = Math.max(0, i0); i <= Math.min(a.length - 1, i1); i++) if (a[i] != null) { s += a[i]; n++; } return n ? s : null; };
+
+function compute(raw){
+  const now = Date.now() / 1000;
+  const okModels = MODELS.filter(m => raw[m.id]);
+  const base = raw[okModels[0].id][0].hourly.time;
+  const nowIdx = Math.max(0, base.findLastIndex(t => t <= now));
+  const points = PTS.map((p, k) => {
+    const per = {}; const tMap = {};
+    okModels.forEach(m => {
+      const h = raw[m.id][k] && raw[m.id][k].hourly; if (!h) return;
+      const idx = new Map(h.time.map((t, i) => [t, i]));
+      const s = base.map(t => { const i = idx.get(t); if (i == null) return null; const P = h.precipitation[i], T = h.temperature_2m[i]; return P == null || T == null ? null : P * snowFrac(T); });
+      per[m.id] = s;
+      tMap[m.id] = base.map(t => { const i = idx.get(t); return i == null ? null : {T:h.temperature_2m[i], F:h.freezing_level_height ? h.freezing_level_height[i] : null}; });
+    });
+    const snow = base.map((_, i) => median(okModels.map(m => per[m.id] && per[m.id][i])));
+    const T = median(okModels.map(m => tMap[m.id] && tMap[m.id][nowIdx] && tMap[m.id][nowIdx].T));
+    const F = median(okModels.map(m => tMap[m.id] && tMap[m.id][nowIdx] && tMap[m.id][nowIdx].F));
+    const S = a => ({p24:sum(a, nowIdx-23, nowIdx), p48:sum(a, nowIdx-47, nowIdx), p72:sum(a, nowIdx-71, nowIdx), n24:sum(a, nowIdx+1, nowIdx+24), n48:sum(a, nowIdx+1, nowIdx+48), n72:sum(a, nowIdx+1, nowIdx+72)});
+    const models = okModels.map(m => ({label:m.label, ...S(per[m.id] || [])}));
+    const days = {};
+    const today = dayKey(new Date());
+    base.forEach((t, i) => { const d = dayKey(new Date(t * 1000)); if (d >= today) days[d] = (days[d] || 0) + (snow[i] || 0); });
+    return {...p, snow, T, F, models, days, ...S(snow)};
+  });
+  const areas = AREAS.map((a, ai) => {
+    const pts = points.filter(p => p.ai === ai);
+    const bergs = pts.filter(p => p.berg);
+    const main = bergs.reduce((b, p) => ((p.p24 || 0) + (p.n24 || 0) > (b.p24 || 0) + (b.n24 || 0) ? p : b), bergs[0]);
+    const alarm = (main.p24 || 0) >= thr ? 'on' : (main.n24 || 0) >= thr ? 'soon' : null;
+    return {...a, pts, main, alarm};
+  });
+  return {areas, base, nowIdx, models: okModels.map(m => m.label), failed: MODELS.filter(m => !raw[m.id]).map(m => m.label)};
+}
+
+function dangerFor(area, aval){
+  const src = aval && aval[area.lwd.file]; if (!src) return null;
+  const pick = json => {
+    if (!json || !json.bulletins) return null;
+    for (const id of area.lwd.regions) for (const b of json.bulletins) {
+      const r = (b.regions || []).find(x => x.regionID === id || String(x.regionID).startsWith(id + '-'));
+      if (r) return {b, r};
+    }
+    return null;
+  };
+  const cur = pick(src.cur), nxt = pick(src.next);
+  const summarize = hit => {
+    if (!hit) return null;
+    const rs = (hit.b.dangerRatings || []).map(d => {
+      const lv = DANGER[d.mainValue] || 0, e = d.elevation || {};
+      const bound = v => v === 'treeline' ? 'Waldgrenze' : v + ' m';
+      const where = e.lowerBound ? 'über ' + bound(e.lowerBound) : e.upperBound ? 'unter ' + bound(e.upperBound) : '';
+      const when = d.validTimePeriod === 'later' ? 'im Tagesverlauf' : d.validTimePeriod === 'earlier' ? 'vormittags' : '';
+      return {lv, where, when};
+    });
+    const max = rs.reduce((m, x) => Math.max(m, x.lv), 0);
+    const probs = [...new Set((hit.b.avalancheProblems || []).map(p => PROB[p.problemType] || p.problemType))];
+    const vt = hit.b.validTime || {};
+    return {max, rs, probs, region: hit.r.name, end: vt.endTime ? new Date(vt.endTime) : null, start: vt.startTime ? new Date(vt.startTime) : null};
+  };
+  return {cur: summarize(cur), next: summarize(nxt), link: LWD_LINK[area.lwd.file]};
+}
+
+/* ---------- Darstellen ---------- */
+function render(){
+  if (!state) return;
+  const {calc, aval, at} = state;
+  $('thr').textContent = thr + ' cm'; $('thrMeta').textContent = thr;
+  const ranked = calc.areas.slice().sort((a, b) => (b.main.p24 || 0) - (a.main.p24 || 0));
+  const on = calc.areas.filter(a => a.alarm === 'on'), soon = calc.areas.filter(a => a.alarm === 'soon');
+  const hero = $('hero'); hero.classList.toggle('alarm', on.length > 0);
+  const top = on.length ? on.slice().sort((a, b) => b.main.p24 - a.main.p24)[0] : soon.length ? soon.slice().sort((a, b) => b.main.n24 - a.main.n24)[0] : ranked[0];
+  if (on.length) {
+    $('headline').textContent = 'Neuschnee-Alarm';
+    $('subline').textContent = on.map(a => a.name + ' ' + cm(a.main.p24) + ' cm').join(' · ') + ' in den letzten 24 Stunden';
+  } else if (soon.length) {
+    $('headline').textContent = 'Neuschnee in Sicht';
+    $('subline').textContent = soon.map(a => a.name + ' ' + cm(a.main.n24) + ' cm').join(' · ') + ' in den nächsten 24 Stunden erwartet';
+  } else {
+    $('headline').textContent = 'Kein Neuschnee über ' + thr + ' cm';
+    $('subline').textContent = 'In keinem deiner Gebiete fallen in 24 Stunden mehr als ' + thr + ' cm, weder zuletzt noch in der Prognose.';
+  }
+  const useNext = !on.length && soon.length;
+  $('big').hidden = false;
+  $('bigNum').textContent = cm(useNext ? top.main.n24 : top.main.p24);
+  $('bigLbl').textContent = top.name + ', ' + (useNext ? 'nächste' : 'letzte') + ' 24\u00a0h, ' + top.main.el + '\u00a0m';
+  const pill = $('pill'); pill.hidden = false;
+  pill.textContent = 'Prognose 72 h: ' + calc.areas.map(a => a.name.replace('Chiemgauer Alpen', 'Chiemgau') + ' ' + cm(a.main.n72)).join(' · ') + ' cm';
+  $('stamp').textContent = 'Stand ' + fmtDate(new Date(at), {weekday:'short', hour:'2-digit', minute:'2-digit'}) + ' · Modelle: ' + calc.models.join(', ');
+  $('warn').textContent = calc.failed.length ? 'Nicht erreichbar: ' + calc.failed.join(', ') + '. Median aus den übrigen Modellen.' : '';
+
+  $('grid').innerHTML = calc.areas.map((a, ai) => card(a, ai, dangerFor(a, aval))).join('');
+  calc.areas.forEach((a, ai) => drawChart(ai));
+  setSnow(Math.max(...calc.areas.map(a => Math.max(a.main.p24 || 0, (a.main.n24 || 0) * .7))));
+  try { if (navigator.setAppBadge) on.length ? navigator.setAppBadge(on.length) : navigator.clearAppBadge(); } catch(e){}
+  document.title = on.length ? '❄ Neuschnee-Alarm' : 'Neuschnee';
+}
+
+function lvlChip(d, small){
+  if (!d) return '';
+  return `<span class="lvl l${d.max}"><i>${d.max || '–'}</i>${esc(DNAME[d.max])}</span>` + (small ? `<small>${esc(small)}</small>` : '');
+}
+function card(a, ai, dg){
+  const m = a.main;
+  const tag = a.alarm === 'on' ? '<span class="tag">Alarm</span>' : a.alarm === 'soon' ? '<span class="tag soon">erwartet</span>' : '';
+  const cur = dg && dg.cur;
+  const dLabel = cur ? (cur.end && cur.end < new Date() ? 'Stand vom ' + fmtDate(cur.start || cur.end, {day:'numeric', month:'numeric'}) : 'Lawinenstufe heute') : 'Lawinenbericht n. v.';
+  const danger = cur ? `<a class="dng" href="${esc(dg.link)}">${lvlChip(cur, dLabel)}</a>` : `<a class="dng" href="${esc(LWD_LINK[a.lwd.file])}"><span class="lvl l0">Lawinenbericht</span><small>nicht abrufbar</small></a>`;
+  const six = [['letzte 24 h', m.p24], ['48 h', m.p48], ['72 h', m.p72]].map(([l, v]) => `<div><small>${l}</small><b>${cm(v)}</b></div>`).join('')
+    + [['nächste 24 h', m.n24], ['48 h', m.n48], ['72 h', m.n72]].map(([l, v]) => `<div class="f"><small>${l}</small><b>${cm(v)}</b></div>`).join('');
+  const T = m.T == null ? '–' : m.T.toLocaleString('de-DE', {maximumFractionDigits:1}) + ' °C';
+  const F = m.F == null ? '–' : (Math.round(m.F / 50) * 50).toLocaleString('de-DE') + ' m';
+  const rows = a.pts.map(p => `<tr><td>${esc(p.n)}</td><td class="num" data-l="Höhe">${p.el} m</td><td class="num" data-l="letzte 24 h">${cm(p.p24)} cm</td><td class="num" data-l="nächste 24 h">${cm(p.n24)} cm</td><td class="num" data-l="nächste 72 h">${cm(p.n72)} cm</td><td class="num" data-l="Temperatur">${p.T == null ? '–' : Math.round(p.T) + ' °C'}</td></tr>`).join('');
+  const dkeys = Object.keys(m.days).sort().slice(0, 7), dmax = Math.max(thr, ...dkeys.map(k => m.days[k]));
+  const days = dkeys.map(k => { const v = m.days[k], d = new Date(k + 'T12:00:00'); const isToday = k === dayKey(new Date());
+    return `<div class="day${v >= thr ? ' hit' : ''}"><span>${isToday ? 'Heute' : esc(fmtDate(d, {weekday:'short', day:'numeric', month:'numeric'}))}</span><span class="bar"><i style="width:${Math.min(100, v / dmax * 100).toFixed(1)}%"></i></span><span class="v num">${cm(v)} cm</span></div>`; }).join('');
+  const models = m.models.map(x => `${esc(x.label)} <b class="num">${cm(x.p24)}</b>/<b class="num">${cm(x.n24)}</b>`).join(' · ');
+  const avalTxt = d => d ? `<p>${lvlChip(d)} <span class="mut">${esc(d.region)}</span></p>` + d.rs.filter(r => r.lv).map(r => `<p>Stufe ${r.lv} ${esc(DNAME[r.lv])}${r.where ? ' ' + esc(r.where) : ''}${r.when ? ', ' + esc(r.when) : ''}</p>`).join('') + (d.probs.length ? `<p class="mut">Lawinenprobleme: ${esc(d.probs.join(', '))}</p>` : '') : '<p class="mut">Kein Bericht verfügbar.</p>';
+  return `<article class="card ${a.alarm || ''}">
+    <div class="ch"><div><h2>${esc(a.name)}</h2><p>${esc(a.sub)}</p></div>${danger}</div>
+    <div class="hl"><b class="num">${cm(m.p24)}</b><span>cm Neuschnee ${tag}<br>letzte 24 h · ${esc(m.n)} <span class="num">${m.el} m</span></span></div>
+    <div class="six">${six}</div>
+    <div class="fig"><svg id="ch${ai}" role="img" aria-label="Neuschnee pro Stunde, drei Tage zurück und drei Tage voraus"></svg></div>
+    <div class="facts"><span>Temperatur Berg <b class="num">${T}</b></span><span>Nullgradgrenze <b class="num">${F}</b></span></div>
+    <details><summary>Details</summary><div class="det">
+      <h3>Messpunkte</h3>
+      <table class="stack"><thead><tr><th>Punkt</th><th>Höhe</th><th>−24 h</th><th>+24 h</th><th>+72 h</th><th>Temp.</th></tr></thead><tbody>${rows}</tbody></table>
+      <h3>Neuschnee pro Tag, ${esc(m.n)}</h3><div class="days">${days}</div>
+      <h3>Modelle (letzte / nächste 24 h, cm)</h3><p class="mut" style="margin:0;font-size:14px">${models}</p>
+      <h3>Lawinenlage heute</h3><div class="aval">${avalTxt(cur)}</div>
+      ${dg && dg.next ? `<h3>Lawinenlage morgen</h3><div class="aval">${avalTxt(dg.next)}</div>` : ''}
+      <p style="margin:12px 0 0;font-size:14px"><a href="${esc(dg ? dg.link : LWD_LINK[a.lwd.file])}">Offiziellen Lawinenlagebericht öffnen</a></p>
+    </div></details>
+  </article>`;
+}
+
+const observers = [];
+function drawChart(ai){
+  const s = $('ch' + ai); if (!s) return;
+  const a = state.calc.areas[ai], ni = state.calc.nowIdx, snow = a.main.snow;
+  const draw = () => {
+    const W = s.clientWidth, H = s.clientHeight; if (!W || !H) return;
+    const i0 = Math.max(0, ni - 71), i1 = Math.min(snow.length - 1, ni + 72), n = i1 - i0 + 1;
+    const vals = snow.slice(i0, i1 + 1).map(v => v || 0), max = Math.max(1.5, ...vals);
+    const bw = W / n, padB = 16, h = H - padB;
+    let out = '';
+    vals.forEach((v, k) => { if (v < 0.05) return; const bh = Math.max(1.5, v / max * (h - 6)); const past = i0 + k <= ni;
+      out += `<rect x="${(k * bw).toFixed(2)}" y="${(h - bh).toFixed(2)}" width="${Math.max(1, bw - (bw > 3 ? 1 : 0)).toFixed(2)}" height="${bh.toFixed(2)}" rx="${bw > 4 ? 1.5 : 0}" fill="${past ? '#ffffff' : '#8fd8ff'}" opacity="${past ? .9 : .75}"/>`; });
+    const xn = (ni - i0 + 1) * bw;
+    out = `<line x1="0" x2="${W}" y1="${h}" y2="${h}" stroke="#24405f"/>` + out + `<line x1="${xn}" x2="${xn}" y1="0" y2="${h}" stroke="#ffd27a" stroke-dasharray="3 3"/>`;
+    out += `<text x="0" y="${H - 2}" fill="#9db2c9" font-size="11">−3 Tage</text><text x="${xn}" y="${H - 2}" fill="#ffd27a" font-size="11" text-anchor="middle">jetzt</text><text x="${W}" y="${H - 2}" fill="#9db2c9" font-size="11" text-anchor="end">+3 Tage</text>`;
+    out += `<text x="${W}" y="10" fill="#9db2c9" font-size="11" text-anchor="end">max ${max.toLocaleString('de-DE', {maximumFractionDigits:1})} cm/h</text>`;
+    s.innerHTML = out;
+  };
+  draw();
+  const ro = new ResizeObserver(draw); ro.observe(s); observers.push(ro);
+}
+
+/* ---------- Laden ---------- */
+async function load(){
+  if (busy) return; busy = true; $('refresh').classList.add('busy');
+  try {
+    const res = await Promise.allSettled(MODELS.map(fetchModel));
+    const raw = {}; res.forEach((r, i) => { if (r.status === 'fulfilled') raw[MODELS[i].id] = r.value; });
+    if (!Object.keys(raw).length) throw new Error('Keine Wetterdaten erreichbar');
+    let aval = null; try { aval = await loadAval(); } catch(e){}
+    observers.splice(0).forEach(o => o.disconnect());
+    state = {raw, aval, at: Date.now(), calc: compute(raw)};
+    LS.set('ns-cache-v1', {raw, aval, at: state.at});
+    render();
+  } catch(e) {
+    if (!state) {
+      const c = LS.get('ns-cache-v1', null);
+      if (c && c.raw) { state = {...c, calc: compute(c.raw)}; render(); }
+      else { $('headline').textContent = 'Keine Verbindung'; $('subline').textContent = 'Die Wetterdaten konnten nicht geladen werden. Prüfe die Internetverbindung und tippe oben rechts auf Aktualisieren.'; }
+    }
+    $('warn').textContent = 'Aktualisierung fehlgeschlagen' + (state ? ', angezeigt wird der letzte Stand.' : '.');
+  } finally { busy = false; $('refresh').classList.remove('busy'); }
+}
+
+$('refresh').addEventListener('click', load);
+const setThr = v => { thr = Math.max(1, Math.min(100, v)); LS.set('ns-threshold', thr); if (state) { observers.splice(0).forEach(o => o.disconnect()); state.calc = compute(state.raw); render(); } else { $('thr').textContent = thr + ' cm'; $('thrMeta').textContent = thr; } };
+$('minus').addEventListener('click', () => setThr(thr - (thr > 10 ? 5 : 1)));
+$('plus').addEventListener('click', () => setThr(thr + (thr >= 10 ? 5 : 1)));
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && (!state || Date.now() - state.at > 30 * 6e4)) load(); });
+
+/* ---------- Schneefall ---------- */
+const cv = $('snow'), cx = cv.getContext('2d');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let W = 0, H = 0, flakes = [], target = 40, boost = 0, running = false;
+const sprite = document.createElement('canvas'); sprite.width = sprite.height = 32;
+{ const g = sprite.getContext('2d'), rg = g.createRadialGradient(16, 16, 0, 16, 16, 16); rg.addColorStop(0, 'rgba(255,255,255,1)'); rg.addColorStop(.45, 'rgba(255,255,255,.85)'); rg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = rg; g.fillRect(0, 0, 32, 32); }
+function size(){ const d = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; cx.setTransform(d, 0, 0, d, 0, 0); }
+function mk(spread){ const z = Math.random(); return {x: Math.random() * W, y: spread ? Math.random() * H : -12, r: .7 + z * (1.6 + boost * .6), vy: .3 + z * (.8 + boost * .45), vx: (Math.random() - .5) * .25, ph: Math.random() * 6.28, a: .18 + z * .5}; }
+function paint(){
+  cx.clearRect(0, 0, W, H);
+  for (const f of flakes) { cx.globalAlpha = f.a; const r = f.r * 1.6; cx.drawImage(sprite, f.x - r, f.y - r, r * 2, r * 2); }
+}
+function frame(){
+  while (flakes.length < target) flakes.push(mk(true));
+  if (flakes.length > target) flakes.length = target;
+  for (const f of flakes) { f.ph += .012; f.x += f.vx + Math.sin(f.ph) * .3; f.y += f.vy; if (f.y > H + 12) Object.assign(f, mk(false)); if (f.x > W + 12) f.x = -12; else if (f.x < -12) f.x = W + 12; }
+  paint(); requestAnimationFrame(frame);
+}
+function setSnow(cmVal){
+  const k = Math.min(2.5, (cmVal || 0) / thr);
+  boost = k; target = Math.round(25 + k * 110 + (k >= 1 ? 60 : 0));
+  if (reduce) { flakes = []; for (let i = 0; i < Math.min(target, 60); i++) flakes.push(mk(true)); paint(); }
+}
+size(); addEventListener('resize', () => { size(); if (reduce) paint(); });
+if (!reduce) { running = true; requestAnimationFrame(frame); }
+
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+
+const cached = LS.get('ns-cache-v1', null);
+if (cached && cached.raw) { try { state = {...cached, calc: compute(cached.raw)}; render(); } catch(e){ state = null; } }
+$('thr').textContent = thr + ' cm'; $('thrMeta').textContent = thr;
+load();
+}
+</script>
+</body>
+</html>
