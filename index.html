@@ -99,7 +99,7 @@ main{max-width:1240px;margin:0 auto;padding:16px max(5vw,18px) 24px;position:rel
 .grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
 @media(min-width:720px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .card{background:linear-gradient(180deg,var(--card),#0f2440);border-radius:20px;padding:18px 18px 8px;position:relative;overflow:hidden;isolation:isolate}
-.card>.bgm{position:absolute;left:0;right:0;top:0;height:190px;width:100%;z-index:-1;opacity:.42;-webkit-mask-image:linear-gradient(#000 30%,transparent);mask-image:linear-gradient(#000 30%,transparent);pointer-events:none}
+.bgm{display:block;width:calc(100% + 36px);height:104px;margin:4px -18px -10px;opacity:.62;-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent);pointer-events:none}
 .card.on{box-shadow:0 0 0 1.5px rgba(255,255,255,.85),0 10px 40px -10px rgba(143,216,255,.45)}
 .card.soon{box-shadow:0 0 0 1px rgba(143,216,255,.5)}
 .ch{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
@@ -110,7 +110,7 @@ main{max-width:1240px;margin:0 auto;padding:16px max(5vw,18px) 24px;position:rel
 .lvl i{font:700 17px/1 "Barlow Condensed",sans-serif;font-style:normal}
 .l0{background:#3a5170;color:var(--ink)}.l1{background:#ccff66}.l2{background:#ffff00}.l3{background:#ff9900}.l4{background:#ff0000;color:#fff}.l5{background:repeating-linear-gradient(45deg,#000 0 6px,#ff0000 6px 12px);color:#fff}
 .dng small{color:var(--mute);font-size:12px;white-space:nowrap}
-.hl{display:flex;align-items:baseline;gap:8px;margin:14px 0 2px}
+.hl{display:flex;align-items:baseline;gap:8px;margin:0 0 2px;position:relative}
 .hl b{font:700 64px/.95 "Barlow Condensed",sans-serif;text-shadow:0 2px 12px rgba(10,22,40,.5)}
 .hl span{color:var(--mute);font-size:14px;line-height:1.3}
 .card.on .hl b{text-shadow:0 0 22px rgba(143,216,255,.65)}
@@ -452,8 +452,8 @@ function card(a, ai, dg){
     : 'Keine aktuellen Stationsdaten, angezeigt werden reine Modellwerte.';
   const avalTxt = d => d ? `<p>${lvlChip(d)} <span class="mut">${esc(d.region)}</span></p>` + d.rs.filter(r => r.lv).map(r => `<p>Stufe ${r.lv} ${esc(DNAME[r.lv])}${r.where ? ' ' + esc(r.where) : ''}${r.when ? ', ' + esc(r.when) : ''}</p>`).join('') + (d.probs.length ? `<p class="mut">Lawinenprobleme: ${esc(d.probs.join(', '))}</p>` : '') : '<p class="mut">Kein Bericht verfügbar.</p>';
   return `<article class="card ${a.alarm || ''}">
-    <canvas class="bgm" id="bg${ai}" aria-hidden="true"></canvas>
     <div class="ch"><div><h2>${esc(a.name)}</h2><p>${esc(a.sub)}</p></div>${danger}</div>
+    <canvas class="bgm" id="bg${ai}" aria-hidden="true"></canvas>
     <div class="hl"><b class="num">${cm(m.p24)}</b><span>cm Neuschnee ${tag}<br>letzte 24 h · ${esc(m.n)} <span class="num">${m.el} m</span></span></div>
     <div class="six">${six}</div>
     <div class="chead"><b>Niederschlag</b><span>max ${mx.toLocaleString('de-DE', {maximumFractionDigits:1})} cm/h</span></div>
@@ -507,30 +507,50 @@ function ridged(x, y, o){ let s = 0, a = .5, f = 1; for (let i = 0; i < o; i++) 
 function segDist(x, y, x1, y1, x2, y2){ const dx = x2 - x1, dy = y2 - y1, l2 = dx * dx + dy * dy || 1e-9, t = clamp(((x - x1) * dx + (y - y1) * dy) / l2, 0, 1); return Math.hypot(x - x1 - t * dx, y - y1 - t * dy); }
 /* Gipfel: [x1,y1,x2,y2,Höhe,Steilheit] in km bzw. m; Blick in +y-Richtung, x nach rechts. 'mesa' = Plateau mit Felsabbruch */
 const pk = (x, y, H, s) => [x, y, x, y, H, s];
-const SCENES = {
-  chiemgau: {h0:521, base:520, lakeY:2.8, lake:518, rise:110, band:[9.5, 31, 700, 620], rough:90, treeline:1450, dmin:.5, dmax:44,
-    P:[[-1.5,13.3,1.2,13.45,1585,720], [1.2,13.45,4.3,13.0,1330,520], pk(-1.25,13.22,1669,1500), pk(-.82,13.28,1642,1650), pk(-.38,13.32,1654,1650), pk(.06,13.36,1626,1650), pk(.5,13.4,1612,1650),
-       [-4.4,14.9,-3.2,15.3,1587,470], [-.6,20.2,1.9,20.5,1808,430], [6.5,17.6,8.4,18.2,1569,330], [10.8,21.4,12.6,22.1,1596,420], [-12.9,12.3,-10.3,13.5,1748,410], [-12.9,6.2,-11.9,6.6,1674,440],
-       [-20.5,16.8,-17.3,18.2,1670,380], [-9.5,33,4.5,34.3,2250,640], pk(-6,33.4,2344,1600), pk(-3.2,33.6,2300,1700), pk(1,34,2280,1600), [-23,36,-15,37.5,2420,600], [-5,26,6.5,27.2,1650,480]],
-    marks:[{x:-12.4,y:6.4,k:'mast'}, {x:-1.25,y:13.22,k:'cross'}, {x:7.45,y:17.9,k:'hut'}]},
-  steinplatte: {h0:790, base:780, rise:120, band:[2.6, 16, 950, 380], rough:70, treeline:1550, dmin:.4, dmax:18,
-    P:[[-3.2,6.2,2.8,6.7,1869,1300,'mesa',.9], pk(-3.4,6.3,1840,700), [-8.5,8,-6,8.8,1650,420], [5.6,7.2,8.2,8,1530,420], [-1.5,10.5,3.5,11,1720,480]]},
-  hochfuegen: {h0:1485, base:1480, rise:180, band:[1.4, 12, 1750, 450], rough:45, treeline:1900, dmin:.35, dmax:15,
-    P:[[-3.6,4.2,-1.9,4.6,2499,650], [1.1,3.3,2.9,3.65,2431,620], [-1.9,4.6,1.1,3.3,2290,450], [4.4,5,6.2,5.6,2350,620], [-7.2,6,-5.4,6.6,2410,650]]},
-  lofer: {h0:645, base:640, rise:120, band:[2.4, 7, 900, 520], rough:120, treeline:1550, dmin:.4, dmax:18,
-    P:[[-4.4,7.2,4.4,7.6,2250,900], pk(-2.6,7.5,2480,1150), pk(-.6,7.3,2511,1200), pk(1.4,7.2,2413,1150), pk(3.1,7.6,2350,1100), pk(-4.1,7.6,2300,1050), pk(.4,7.9,2420,1150)]}
+/* Kammlinien aus Fotos abgeleitet (0 = Fuß, 1 = höchster Punkt der Silhouette) */
+const PROF = {
+  kampenwand: [0.52,0.51,0.51,0.43,0.39,0.37,0.37,0.39,0.42,0.43,0.74,0.76,0.76,0.76,0.75,0.76,0.76,0.76,0.77,0.8,0.84,0.9,0.95,0.98,0.98,0.99,1,0.99,0.95,0.94,0.95,0.97,1,1,1,0.99,0.98,0.96,0.96,0.95,0.9,0.85,0.85,0.82,0.8,0.81,0.82,0.83,0.82,0.8,0.81,0.81,0.78,0.78,0.83,0.88,0.95,0.99,0.99,0.99,0.99,0.99,0.99,0.99,0.99,0.98,0.94,0.93,0.91,0.9,0.82,0.81,0.82,0.82,0.84,0.87,0.89,0.89,0.89,0.89,0.89,0.89,0.87,0.87,0.84,0.8,0.8,0.78,0.76,0.74,0.71,0.66,0.62,0.57,0.48,0.45,0.39,0.38,0.35,0.34,0.33,0.32,0.3,0.23,0.22,0.23,0.23,0.23,0.21,0.2,0.17,0.14,0.12,0.02,0.02,0.05,0.09,0.07,0.07,0.07],
+  steinplatte: [0.07,0.11,0.12,0.14,0.15,0.2,0.29,0.33,0.33,0.32,0.31,0.33,0.37,0.41,0.45,0.47,0.5,0.55,0.6,0.62,0.62,0.67,0.7,0.73,0.74,0.74,0.74,0.75,0.77,0.82,0.83,0.85,0.83,0.8,0.81,0.78,0.75,0.74,0.74,0.74,0.65,0.69,0.75,0.7,0.69,0.69,0.67,0.68,0.71,0.75,0.77,0.79,0.85,0.9,0.9,0.93,0.95,0.94,0.97,0.99,0.97,0.96,1,1,0.99,0.97,0.97,0.95,0.86,0.82,0.81,0.79,0.73,0.87,0.94,0.94,0.95,0.95,0.95,0.93,0.79,0.84,0.85,0.85,0.82,0.81,0.8,0.76,0.71,0.69,0.66,0.65,0.64,0.64,0.58,0.58,0.58,0.56,0.57,0.57,0.57,0.55,0.55,0.52,0.47,0.33,0.26,0.23,0.22,0.3,0.31,0.28,0.27,0.25,0.24,0.23,0.21,0.2,0.16,0.16],
+  lofer: [0.05,0.05,0.01,0.01,0.03,0.06,0.09,0.14,0.15,0.17,0.2,0.1,0.12,0.34,0.36,0.39,0.49,0.58,0.63,0.7,0.78,0.86,0.91,0.97,1,1,0.98,0.97,0.94,0.92,0.91,0.89,0.87,0.8,0.72,0.71,0.71,0.7,0.67,0.62,0.59,0.57,0.57,0.57,0.59,0.6,0.61,0.61,0.64,0.67,0.67,0.71,0.72,0.76,0.81,0.84,0.85,0.87,0.87,0.86,0.82,0.79,0.77,0.69,0.67,0.64,0.61,0.56,0.53,0.53,0.53,0.53,0.52,0.52,0.52,0.51,0.51,0.53,0.54,0.54,0.53,0.52,0.52,0.52,0.52,0.52,0.67,0.68,0.68,0.68,0.66,0.63,0.66,0.69,0.68,0.65,0.62,0.59,0.56,0.62,0.59,0.55,0.42,0.45,0.47,0.46,0.43,0.41,0.39,0.36,0.34,0.31,0.29,0.27,0.24,0.22,0.2,0.17,0.15,0.14]
 };
-const CROP = {hero:{s:'chiemgau', c:2, w:128, wNarrow:62}, kampenwand:{s:'chiemgau', c:0, w:40}, steinplatte:{s:'steinplatte', c:0, w:84}, hochfuegen:{s:'hochfuegen', c:0, w:92}, lofer:{s:'lofer', c:0, w:76}};
+/* Profil-Grat: {x0,x1,y0,top,ratio,front,back} – Höhe der Silhouette folgt dem Foto, Relief = Breite × Seitenverhältnis / Überhöhung */
+const ridge = (name, x0, x1, y0, top, front, back, ex) => { const R = (x1 - x0) * 1000 * PRATIO[name] / ex; const pr = PROF[name]; return {t:'prof', pr, mean: pr.reduce((a, b) => a + b, 0) / pr.length, x0, x1, y0, hb:top - R, hr:R, front, back}; };
+const PRATIO = {kampenwand:0.1475, steinplatte:0.1455, lofer:0.1114};
+const SCENES = {
+  chiemgau: {h0:521, base:520, lakeY:2.8, lake:518, rise:110, band:[9.5, 31, 640, 300], bandF:.3, rough:40, treeline:1450, dmin:.5, dmax:44, ex:2.3,
+    P:[ridge('kampenwand', -.95, .95, 13.3, 1669, 720, 600, 2.3), [-1.7,13.7,1.9,13.9,1440,520], [1.1,13.4,3.9,13.1,1430,430],
+       [-4.4,15,-3.4,15.3,1587,360], [-.4,20.2,1.8,20.5,1808,380], [6.7,17.7,8.3,18.1,1569,300], [10.9,21.5,12.4,22,1596,380], [-12.6,12.4,-10.6,13.4,1748,380], [-12.8,6.2,-12,6.6,1674,420],
+       [-20.5,16.8,-17.3,18.2,1670,360], [-9.5,33,4.5,34.3,2200,480], [-23,36,-15,37.5,2380,480], [-5,26,6.5,27.2,1600,420]],
+    marks:[{x:-12.4,y:6.4,k:'mast'}, {x:-.74,y:13.3,k:'cross'}, {x:7.5,y:17.9,k:'hut'}]},
+  steinplatte: {h0:1215, base:1200, rise:60, band:[1.2, 3.2, 1240, 50], bandF:.6, rough:25, treeline:1600, dmin:.9, dmax:14, ex:1.5,
+    P:[ridge('steinplatte', -3.1, 3.1, 4.3, 1869, 620, 420, 1.5)]},
+  hochfuegen: {h0:1620, base:1480, rise:20, band:[3, 9, 1640, 160], bandF:.35, rough:30, treeline:1900, dmin:.9, dmax:15, ex:2.1,
+    P:[[-2.9,4.4,-2.2,4.6,2499,700], [1.5,3.6,2.3,3.8,2431,680], [-2.2,4.6,1.5,3.6,2250,420], [3.6,4.9,4.6,5.3,2350,620], [-5.6,5.6,-4.8,6,2410,640]]},
+  lofer: {h0:1362, base:1350, rise:40, band:[1.4, 3.5, 1400, 90], bandF:.6, rough:30, treeline:1600, dmin:1.1, dmax:16, ex:1.4,
+    P:[ridge('lofer', -4.6, 4.6, 7, 2511, 1150, 700, 1.4), [-6,8.5,6,9,1900,500]]}
+};
+const CROP = {hero:{s:'chiemgau', c:0, w:64, wNarrow:30}, kampenwand:{s:'chiemgau', c:.3, w:12, span:1.7}, steinplatte:{s:'steinplatte', c:0, w:62, span:9}, hochfuegen:{s:'hochfuegen', c:0, w:58, span:11}, lofer:{s:'lofer', c:-1, w:64, span:6.5}};
 
+/* Grat auf einem Kreisbogen um den Betrachter: die Silhouette erscheint winkeltreu wie im Foto */
+function profH(p, az){
+  const a0 = Math.atan2(p.x0, p.y0), a1 = Math.atan2(p.x1, p.y0), u = (az - a0) / (a1 - a0), n = p.pr.length - 1;
+  if (u < 0 || u > 1) { const edge = u < 0 ? p.pr[0] : p.pr[n], out = (u < 0 ? -u : u - 1) * (p.x1 - p.x0); return p.hb + edge * p.hr - out * 380; }
+  const f = u * n, i = Math.min(n - 1, Math.floor(f)), t = f - i, q = k => p.pr[clamp(k, 0, n)];
+  const p0 = q(i - 1), p1 = q(i), p2 = q(i + 1), p3 = q(i + 2);
+  return p.hb + (p1 + .5 * t * (p2 - p0 + t * (2 * p0 - 5 * p1 + 4 * p2 - p3 + t * (3 * (p1 - p2) + p3 - p0)))) * p.hr;
+}
 function sceneElev(S, x, y){
   if (S.lake && y < S.lakeY + .45 * Math.sin(x * .6)) return S.lake;
-  let e = S.base + sstep(S.lakeY || 0, (S.lakeY || 0) + 7, y) * S.rise + (vnoise(x * .7, y * .7) - .5) * 60;
-  const m = sstep(S.band[0], S.band[0] + 3, y) * (1 - sstep(S.band[1] - 3, S.band[1], y));
-  if (m > 0) e = Math.max(e, e + (S.band[2] + ridged(x * .42, y * .42, 4) * S.band[3] - e) * m);
-  for (const p of S.P) { const d = segDist(x, y, p[0], p[1], p[2], p[3]);
-    const h = p[6] === 'mesa' ? (d < p[7] ? p[4] - d * 80 - vnoise(x * 3, y * 3) * 25 : p[4] - p[7] * 80 - (d - p[7]) * p[5] / (1 + .5 * (d - p[7]))) : p[4] - p[5] * d / (1 + .22 * d);
+  let e = S.base + sstep(S.lakeY || 0, (S.lakeY || 0) + 7, y) * S.rise + (vnoise(x * .7, y * .7) - .5) * 50;
+  const m = sstep(S.band[0], S.band[0] + 2, y) * (1 - sstep(S.band[1] - 2, S.band[1], y));
+  if (m > 0) e = Math.max(e, e + (S.band[2] + ridged(x * S.bandF, y * S.bandF, 3) * S.band[3] - e) * m);
+  for (const p of S.P) {
+    let h;
+    if (p.t === 'prof') { const dy = Math.hypot(x, y) - p.y0, ad = Math.abs(dy), sl = dy < 0 ? p.front : p.back, m = p.hb + p.mean * p.hr, w = Math.exp(-ad / .22);
+      h = m + (profH(p, Math.atan2(x, y)) - m) * w - sl * ad / (1 + .3 * ad); }
+    else { const d = segDist(x, y, p[0], p[1], p[2], p[3]); h = p[4] - p[5] * d / (1 + .22 * d); }
     if (h > e) e = h; }
-  return e + (ridged(x * 1.7, y * 1.7, 3) - .32) * S.rough * sstep(750, 1300, e) + (vnoise(x * 7, y * 7) - .5) * 12;
+  return e + (ridged(x * 1.7, y * 1.7, 3) - .32) * S.rough * sstep(750, 1300, e) + (vnoise(x * 7, y * 7) - .5) * 10;
 }
 
 function renderTerrain(cv, crop, sc, mode){
@@ -544,8 +564,9 @@ function renderTerrain(cv, crop, sc, mode){
   for (let c = 0; c < W; c += 6) { const a = (az0 + aw * c / (W - 1)) * DEG, sa = Math.sin(a), ca = Math.cos(a);
     aBot = Math.min(aBot, ang(elev(steps[0] * sa, steps[0] * ca), steps[0]));
     for (let s = 0; s <= N; s += 4) { const d = steps[s]; aTop = Math.max(aTop, ang(elev(d * sa, d * ca), d)); } }
+  if (crop.span) aBot = Math.max(aBot, aTop - crop.span);
   const fill = mode === 'hero' ? .76 : .84, natural = W / aw;
-  const scale = Math.min(H * fill / Math.max(.3, aTop - aBot), natural * (mode === 'hero' ? 4.2 : 4.8));
+  const scale = Math.min(H * fill / Math.max(.3, aTop - aBot), natural * S.ex);
   const yOf = a => H - (a - aBot) * scale;
   const ctx = cv.getContext('2d'), img = ctx.createImageData(W, H), px = img.data;
   const Ll = Math.hypot(-.55, -.6, .62), L = [-.55 / Ll, -.6 / Ll, .62 / Ll];
@@ -556,7 +577,7 @@ function renderTerrain(cv, crop, sc, mode){
     const sample = d => {
       const x = d * sa, y = d * ca, e = elev(x, y), yy0 = Math.floor(yOf(ang(e, d)));
       if (yy0 >= yMin) return null;
-      const dd = Math.max(.02, d * .008);
+      const dd = Math.max(.05, d * .012);
       const gx = (elev(x + dd, y) - elev(x - dd, y)) / (2 * dd * 1000), gy = (elev(x, y + dd) - elev(x, y - dd)) / (2 * dd * 1000);
       const nl = Math.hypot(gx, gy, 1), nx = -gx / nl, ny = -gy / nl, nz = 1 / nl, slope = Math.acos(nz) / DEG;
       const lam = Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]);
@@ -572,7 +593,7 @@ function renderTerrain(cv, crop, sc, mode){
         if (forest) { col = [.06, .11, .1];
           const k = sn * clamp((.06 + .42 * sc.fresh * sc.white) * (.45 + n2), 0, .5); col = col.map((v2, q) => v2 * (1 - k) + [.82, .87, .95][q] * k); }
         else {
-          const r0 = .74 + .34 * n2, bare = slope > 33 || e > tree + 150 ? [.47 * r0, .47 * r0, .5 * r0] : [.27, .3, .22];
+          const r0 = .78 + .3 * n2, bare = slope > 33 || e > tree + 150 ? [.6 * r0, .6 * r0, .62 * r0] : [.27, .3, .22];
           col = bare.map((v2, q) => v2 * (1 - sn) + [.95, .97, 1][q] * sn);
           shade = shade * (1 - sn) + (.34 + .78 * lam) * sn;
         }
@@ -620,7 +641,7 @@ function paintCanvas(cv, cropKey, sc, mode){
   const crop = {...CROP[cropKey]};
   const dpr = Math.min(mode === 'hero' ? 2 : 1.5, devicePixelRatio || 1);
   const cw = cv.clientWidth, ch = cv.clientHeight; if (!cw || !ch) return false;
-  if (mode === 'hero' && cw < 700) crop.w = clamp(cw / 6.2, crop.wNarrow, crop.w);
+  if (mode === 'hero') crop.w = clamp(cw / 9, crop.wNarrow, crop.w);
   const W = Math.round(cw * dpr), H = Math.round(ch * dpr);
   const key = [cropKey, W, H, Math.round(sc.line / 25), Math.round(sc.white * 20), Math.round(sc.haze * 10), Math.round(sc.fresh * 5)].join('|');
   let off = sceneCache[key];
