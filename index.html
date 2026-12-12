@@ -161,6 +161,9 @@ th:first-child,td:first-child{text-align:left;padding-left:0}
 .panel ul{padding-left:18px;margin:6px 0 0}
 .panel li{margin:4px 0}
 .src{font-size:13px;color:var(--mute)}
+details.fold{margin:16px 0 0;padding:4px 18px;border-top:0}
+details.fold summary h2{margin:0}
+details.fold[open]{padding-bottom:18px}
 </style>
 <section class="band">
   <div class="panel">
@@ -169,8 +172,8 @@ th:first-child,td:first-child{text-align:left;padding-left:0}
       <div class="step"><button id="minus" aria-label="Schwelle verringern">−</button><output id="thr" class="num">10 cm</output><button id="plus" aria-label="Schwelle erhöhen">+</button></div>
     </div>
   </div>
-  <div class="panel">
-    <h2>So rechnet die App</h2>
+  <details class="panel fold">
+    <summary><h2>So rechnet die App</h2></summary>
     <ul>
       <li>Je Gebiet werden Punkte auf Berg- und Talhöhe abgefragt. Die Temperatur wird von Open-Meteo auf die exakte Höhe des Punkts umgerechnet.</li>
       <li>Drei Modelle laufen parallel: GeoSphere Austria (C-LAEF, 1 km, danach ECMWF), DWD ICON (D2 2,2 km, danach EU/Global) und ECMWF IFS. Verwendet wird der Median.</li>
@@ -179,7 +182,7 @@ th:first-child,td:first-child{text-align:left;padding-left:0}
       <li>Die Bergbilder sind aus eigenen Fotos abgeleitete Grafiken. Wie viel Weiß sie zeigen und wie dunstig sie wirken, folgt der berechneten Schneelage und dem aktuellen Schneefall.</li>
       <li>Alle Werte sind berechnete Näherungen, keine Messung am Ort. Für Entscheidungen im Gelände gilt immer der Lawinenlagebericht.</li>
     </ul>
-  </div>
+  </details>
   <div class="panel src">
     <h2>Quellen</h2>
     <p style="margin:0 0 6px"><a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a> (CC BY 4.0), Modelle von GeoSphere Austria, Deutscher Wetterdienst und ECMWF.</p>
