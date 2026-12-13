@@ -1,0 +1,2 @@
+# Neuschnee-App: Geräte für Push-Mitteilungen
+# Pro Gerät eine Zeile mit dem Code aus der App (Mitteilungen → Aktivieren → Code kopieren).
