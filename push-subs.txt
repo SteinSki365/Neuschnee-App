@@ -1,2 +1,3 @@
 # Neuschnee-App: Geräte für Push-Mitteilungen
 # Pro Gerät eine Zeile mit dem Code aus der App (Mitteilungen → Aktivieren → Code kopieren).
+{"endpoint":"https://web.push.apple.com/QNb2gwG1EwylO3xsapF7iMt75EXrOmedkrRhDuNmQ8B-2RmdPfykJVt5fuKXAVFnD_KrdzN_t2iQD-E26NPZH5iB6yf2MkD68fKlIUw0iEmxYCpmDingSSjdYgsXqKgtfAgNjQP9alaVnslkfRbhsqYD6G-JEN5hlpMrqHntMGQ","expirationTime":null,"keys":{"p256dh":"BPlf-ImPo3zmskbku1T2gXGOAloCqjO2pDHQcfASouGT9xxpou4IqZkFtPLjjvRGjxoBpJqjwE5W87XLdcNBVQI","auth":"Q2JDkupCObiF7GOF6mQ4SQ"}}
