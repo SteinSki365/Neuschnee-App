@@ -22,6 +22,7 @@ jobs:
       - run: node push-check.mjs
         env:
           VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          PUSH_SUBS: ${{ secrets.PUSH_SUBS }}
           TEST: ${{ inputs.test }}
       - name: Status speichern
         run: |
