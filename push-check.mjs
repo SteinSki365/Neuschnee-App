@@ -96,8 +96,12 @@ async function send(subs, msg){
 const statePath = 'push-state.json';
 const state = fs.existsSync(statePath) ? JSON.parse(fs.readFileSync(statePath, 'utf8')) : {sent: {}};
 if (!DRY) {
-  if (!process.env.VAPID_PRIVATE_KEY) throw new Error('Secret VAPID_PRIVATE_KEY fehlt (Settings → Secrets and variables → Actions).');
-  webpush.setVapidDetails(APP_URL, VAPID_PUBLIC, process.env.VAPID_PRIVATE_KEY);
+  // Leerzeichen, Zeilenumbrüche oder versehentlich mitkopierter Text im Secret stören nicht: gesucht wird der 43 Zeichen lange Schlüssel
+  const raw = process.env.VAPID_PRIVATE_KEY || '';
+  const key = (raw.match(/(?<![A-Za-z0-9_-])[A-Za-z0-9_-]{43}(?![A-Za-z0-9_-])/) || [])[0];
+  if (!raw.trim()) throw new Error('Secret VAPID_PRIVATE_KEY fehlt (Settings → Secrets and variables → Actions).');
+  if (!key) throw new Error(`Secret VAPID_PRIVATE_KEY enthält keinen gültigen Schlüssel (erwartet: 43 Zeichen aus Buchstaben, Ziffern, - und _; gefunden: ${raw.trim().length} Zeichen). Bitte den Inhalt von vapid-private.txt neu einfügen.`);
+  webpush.setVapidDetails(APP_URL, VAPID_PUBLIC, key);
 }
 const subs = readSubs();
 console.log('Geräte:', subs.length);
