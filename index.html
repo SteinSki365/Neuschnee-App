@@ -59,6 +59,13 @@ a{color:var(--ice)}
 .pano{position:relative;height:clamp(150px,38vw,340px);margin-top:10px}
 .pano canvas,.pano svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .pano canvas{opacity:0;transition:opacity .8s}
+.pano .xmas{position:absolute;width:16px;height:20px;margin:-18px 0 0 -8px;pointer-events:none;z-index:1}
+.pano .xmas svg{position:static;width:16px;height:20px;overflow:visible}
+.xmas circle{animation:blink 1.9s ease-in-out infinite;filter:drop-shadow(0 0 1px rgba(255,255,255,.8))}
+.xmas circle.glow{animation:glow 3s ease-in-out infinite;filter:none}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+@keyframes glow{0%,100%{opacity:.15}50%{opacity:.5}}
+@media (prefers-reduced-motion:reduce){.xmas circle{animation:none}}
 .pano.ready canvas{opacity:1}
 .pano::after{content:"";position:absolute;left:0;right:0;bottom:0;height:40px;background:linear-gradient(transparent,var(--bg));pointer-events:none}
 .pano figcaption{position:absolute;right:max(5vw,18px);bottom:8px;z-index:2;font-size:12px;color:rgba(238,244,251,.6)}
@@ -67,7 +74,8 @@ a{color:var(--ice)}
 .rank h3{margin:0 0 6px;font:600 13px/1.3 Barlow,sans-serif;color:var(--mute)}
 .rr{display:grid;grid-template-columns:1.6em minmax(0,7.5em) minmax(0,1fr) 3.6em;align-items:center;gap:8px;padding:3px 0}
 .rr .rn{font:700 20px/1 "Barlow Condensed",sans-serif;color:var(--mute)}
-.rr .nm{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rr .nm{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15}
+.rr .nm small{display:block;font:500 11.5px/1.2 Barlow,sans-serif;color:var(--mute)}
 .rr .bar{height:10px;border-radius:5px;background:rgba(255,255,255,.07);overflow:hidden}
 .rr .bar i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#5fb4e6,#8fd8ff)}
 .rr b{font:600 19px/1 "Barlow Condensed",sans-serif;text-align:right;white-space:nowrap}
@@ -128,6 +136,8 @@ main{max-width:1240px;margin:0 auto;padding:16px max(5vw,18px) 24px;position:rel
 .pack{display:flex;gap:14px;align-items:flex-end;margin:4px 0 12px;padding:10px 12px 10px 8px;background:#112640;border-radius:12px}
 .pack .pk{flex:none}
 .ptx{min-width:0;padding-bottom:2px}
+.wind{display:flex;gap:12px;align-items:center;margin:-6px 0 12px;padding:8px 12px 8px 10px;background:#112640;border-radius:12px;font-size:14px;line-height:1.35}
+.wind .wr{flex:none}.wind b{font-weight:600}.wind p{margin:1px 0 0;color:var(--mute);font-size:13px}
 .ptx small{display:block;color:var(--mute);font-size:12px}
 .ptx b{display:block;font:700 30px/1.05 "Barlow Condensed",sans-serif;margin:0 0 6px}
 .ptx p{margin:2px 0;font-size:14px;line-height:1.35;display:flex;gap:7px;align-items:baseline}
@@ -212,6 +222,7 @@ details.fold[open]{padding-bottom:18px}
       <li>Neuschnee = Niederschlag × Schneeanteil. Unter 0 °C zählt alles als Schnee, zwischen 0 und 2 °C anteilig, darüber nichts. Ausgangswert 1 mm Wasser = 1 cm Neuschnee.</li>
       <li>Abgleich: Für Messstationen des Lawinenwarndienstes Tirol in der Nähe rechnet die App die Modelle für denselben Ort, dieselbe Höhe und denselben Zeitraum nach und vergleicht mit dem gemessenen Schneezuwachs (24/48/72 h, plus 10 % für die Setzung des Neuschnees). Der Korrekturfaktor fließt zur Hälfte ein, also gemittelt zwischen Modell und Messung; bei den Chiemgauer Alpen wegen der größeren Entfernung der Stationen zu einem Viertel.</li>
       <li>Schneehöhe: Modell-Schneehöhe am Bergpunkt, abgeglichen mit der gemessenen Gesamtschneehöhe der Tiroler Messstationen (gleiche Gewichtung wie beim Neuschnee). Neuschnee ist die Summe des aktuellen Schneefalls (Pausen unter 18 Stunden zählen dazu), Altschnee der Rest. Der Altschnee wird aus dem 45-Tage-Verlauf (ECMWF) in die einzelnen Schneefälle zerlegt, mit Setzung je nach Alter und auf die Gesamthöhe abgestimmt. „Schneedecke seit“ ist der Zeitpunkt, ab dem das Modell am Bergpunkt durchgehend Schnee führt.</li>
+      <li>Wind: mittlere Windrichtung und -stärke der letzten 24 Stunden am Bergpunkt (Median der Modelle, 10 m über Grund, Böen als Maximum). Bei mindestens 15 km/h oder Böen ab 40 km/h ist die windabgewandte Seite markiert, dort lagert sich bevorzugt Triebschnee ab. Modellwind auf Gipfelhöhe ist oft schwächer als gemessen.</li>
       <li>Die Bergbilder sind aus eigenen Fotos abgeleitete Grafiken. Wie viel Weiß sie zeigen und wie dunstig sie wirken, folgt der berechneten Schneelage und dem aktuellen Schneefall.</li>
       <li>Alle Werte sind berechnete Näherungen, keine Messung am Ort. Für Entscheidungen im Gelände gilt immer der Lawinenlagebericht.</li>
     </ul>
@@ -220,6 +231,10 @@ details.fold[open]{padding-bottom:18px}
     <h2>Quellen</h2>
     <p style="margin:0 0 6px"><a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a> (CC BY 4.0), Modelle von GeoSphere Austria, Deutscher Wetterdienst und ECMWF.</p>
     <p style="margin:0">Lawinenberichte und Messstationen: <a href="https://lawinenwarndienst.bayern.de/">Lawinenwarndienst Bayern</a>, <a href="https://avalanche.report/">Lawinenwarndienst Tirol (Euregio)</a>, <a href="https://lawine.salzburg.at/">Lawinenwarndienst Salzburg</a>, abgerufen über avalanche.report.</p>
+  </div>
+  <div class="panel note">
+    <h2>Hinweis zur Verlässlichkeit</h2>
+    <p style="margin:0">Alle Neuschnee-, Schneehöhen- und Windwerte sind aus Wettermodellen berechnete Näherungen, teils mit Messstationen abgeglichen, aber keine Messung am Ort. Die App ist ein privates Hilfsmittel ohne Gewähr. Sie ersetzt weder den amtlichen Lawinenlagebericht noch die eigene Beurteilung der Verhältnisse im Gelände.</p>
   </div>
 </section>
 
@@ -287,7 +302,8 @@ async function fetchModel(m, pts){
     elevation: pts.map(p => p.el).join(','), hourly, models: m.id,
     past_days: '4', forecast_days: '7', timeformat: 'unixtime', timezone: TZ
   });
-  let r = await fetch(mk('precipitation,temperature_2m,freezing_level_height,snow_depth,sunshine_duration'));
+  let r = await fetch(mk('precipitation,temperature_2m,freezing_level_height,snow_depth,sunshine_duration,wind_speed_10m,wind_direction_10m,wind_gusts_10m'));
+  if (!r.ok) r = await fetch(mk('precipitation,temperature_2m,freezing_level_height,snow_depth,sunshine_duration'));
   if (!r.ok) r = await fetch(mk('precipitation,temperature_2m,freezing_level_height,sunshine_duration'));
   if (!r.ok) r = await fetch(mk('precipitation,temperature_2m,freezing_level_height'));
   if (!r.ok) throw new Error(m.label + ': HTTP ' + r.status);
@@ -363,7 +379,13 @@ function compute(raw, stations, hist){
     const at = (key, i) => median(okModels.map(m => hs[m.id] ? pick(hs[m.id].h, hs[m.id].idx, key, i) : null));
     const rate = median([snow[nowIdx], snow[nowIdx - 1]]) || 0;
     const sun = base.map((_, i) => { const v = at('sunshine_duration', i); return v == null ? null : clamp(v / 3600, 0, 1); });
-    return {...p, snow, sun, T: at('temperature_2m', nowIdx), F: at('freezing_level_height', nowIdx), depth: at('snow_depth', nowIdx), depthAt: i => at('snow_depth', i), rate,
+    let wu = 0, wv = 0, ws = 0, wn = 0, gust = null;
+    for (let i = Math.max(0, nowIdx - 23); i <= nowIdx; i++) okModels.forEach(m => {
+      if (!hs[m.id]) return; const S = pick(hs[m.id].h, hs[m.id].idx, 'wind_speed_10m', i), D = pick(hs[m.id].h, hs[m.id].idx, 'wind_direction_10m', i);
+      if (S == null || D == null) return; const r = D * Math.PI / 180; wu += S * Math.sin(r); wv += S * Math.cos(r); ws += S; wn++; });
+    for (let i = Math.max(0, nowIdx - 23); i <= nowIdx; i++) { const g = at('wind_gusts_10m', i); if (g != null && (gust == null || g > gust)) gust = g; }
+    const wind = wn ? {dir: (Math.atan2(wu, wv) * 180 / Math.PI + 360) % 360, spd: ws / wn, steady: Math.hypot(wu, wv) / ws, gust} : null;
+    return {...p, snow, sun, wind, T: at('temperature_2m', nowIdx), F: at('freezing_level_height', nowIdx), depth: at('snow_depth', nowIdx), depthAt: i => at('snow_depth', i), rate,
       models: okModels.map(m => ({label:m.label, ...win(per[m.id] || [], nowIdx)}))};
   });
 
@@ -499,7 +521,7 @@ function render(){
   $('bigLbl').textContent = top.name + ', ' + (useNext ? 'nächste' : 'letzte') + ' 24 h, ' + top.main.el + ' m';
   const rk = calc.areas.slice().sort((a, b) => (b.main.n72 || 0) - (a.main.n72 || 0)), rmax = Math.max(5, ...rk.map(a => a.main.n72 || 0));
   $('rank').hidden = false;
-  $('rank').innerHTML = '<h3>Neuschnee-Prognose nächste 72 h</h3>' + rk.map((a, i) => `<div class="rr${i === 0 && (a.main.n72 || 0) >= 1 ? ' r1' : ''}"><span class="rn">${i + 1}.</span><span class="nm">${esc(a.name.replace('Chiemgauer Alpen', 'Chiemgau'))}</span><span class="bar"><i style="width:${((a.main.n72 || 0) / rmax * 100).toFixed(1)}%"></i></span><b>${cm(a.main.n72)} cm</b></div>`).join('');
+  $('rank').innerHTML = '<h3>Neuschnee-Prognose nächste 72 h · auf Berghöhe</h3>' + rk.map((a, i) => `<div class="rr${i === 0 && (a.main.n72 || 0) >= 1 ? ' r1' : ''}"><span class="rn">${i + 1}.</span><span class="nm">${esc(a.name.replace('Chiemgauer Alpen', 'Chiemgau'))}<small>${a.main.el.toLocaleString('de-DE')} m</small></span><span class="bar"><i style="width:${((a.main.n72 || 0) / rmax * 100).toFixed(1)}%"></i></span><b>${cm(a.main.n72)} cm</b></div>`).join('');
   $('stamp').textContent = 'Stand ' + fmtDate(new Date(at), {weekday:'short', hour:'2-digit', minute:'2-digit'}) + ' · Modelle: ' + calc.models.join(', ') + (state.stations && state.stations.length ? ' · Messstationen: ' + state.stations.length : '');
   $('warn').textContent = calc.failed.length ? 'Nicht erreichbar: ' + calc.failed.join(', ') + '. Median aus den übrigen Modellen.' : '';
 
@@ -540,7 +562,7 @@ function card(a, ai, dg){
     <canvas class="bgm" id="bg${ai}" aria-hidden="true"></canvas>
     <div class="hl"><b class="num">${cm(m.p24)}</b><span>cm Neuschnee ${tag}<br>letzte 24 h · ${esc(m.n)} <span class="num">${m.el} m</span></span></div>
     <div class="six">${six}</div>
-    ${packHTML(a.pack, m)}
+    ${packHTML(a.pack, m)}${windHTML(m.wind)}
     <div class="chead"><b>Niederschlag <span style="color:#ffd27a;font-weight:500">· Sonnenstunden</span></b><span>max ${mx.toLocaleString('de-DE', {maximumFractionDigits:1})} cm/h</span></div>
     <div class="fig"><svg id="ch${ai}" role="img" aria-label="Niederschlag als Neuschnee pro Stunde und Sonnenstunden je Tag, drei Tage zurück und drei Tage voraus"></svg></div>
     <div class="facts"><span>Temperatur Berg <b class="num">${T}</b></span><span>Nullgradgrenze <b class="num">${F}</b></span></div>
@@ -587,6 +609,29 @@ function packHTML(pk, m){
   return `<div class="pack">${svg}<div class="ptx">
     <small>Schneehöhe ${esc(m.n)}, ca.</small><b class="num">${cm(pk.total)} cm</b>
     <p><i class="sw sn"></i>${esc(neuTxt)}</p><p><i class="sw sa"></i>${esc(altTxt)}</p>${layTxt}</div></div>`;
+}
+
+const DIR8 = ['N', 'NO', 'O', 'SO', 'S', 'SW', 'W', 'NW'];
+const dir8 = d => DIR8[Math.round(d / 45) % 8];
+function windHTML(w){
+  if (!w) return '';
+  const lee = (w.dir + 180) % 360, li = Math.round(lee / 45) % 8, strong = w.spd >= 15 || (w.gust || 0) >= 40;
+  const cls = w.spd < 20 ? 'schwach' : w.spd < 40 ? 'mäßig' : w.spd < 60 ? 'stark' : 'stürmisch';
+  const R = 19, c = 23, P = (a, r) => [c + r * Math.sin(a * Math.PI / 180), c - r * Math.cos(a * Math.PI / 180)];
+  let wedges = '';
+  for (let k = 0; k < 8; k++) { const a0 = k * 45 - 22.5, a1 = k * 45 + 22.5, [x0, y0] = P(a0, R), [x1, y1] = P(a1, R);
+    const on = strong && (k === li || (w.spd >= 30 && [1, 7].includes((k - li + 8) % 8)));
+    wedges += `<path d="M${c} ${c}L${x0.toFixed(1)} ${y0.toFixed(1)}A${R} ${R} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}Z" fill="${on ? (k === li ? '#5fb4e6' : '#3d7aa8') : '#1b3556'}" stroke="#0b1d33" stroke-width="1"/>`; }
+  const [ax, ay] = P(w.dir, R + 3), [bx, by] = P(w.dir, 7), ang = w.dir + 180;
+  const head = [P(w.dir, 7), P(w.dir + 14, 13), P(w.dir - 14, 13)].map(q => q.map(v => v.toFixed(1)).join(' ')).join('L');
+  const svg = `<svg class="wr" viewBox="0 0 46 46" width="46" height="46" aria-hidden="true">${wedges}
+    <text x="${c}" y="7.5" font-size="6.5" text-anchor="middle" fill="#9fb7d6" font-weight="700">N</text>
+    <line x1="${ax.toFixed(1)}" y1="${ay.toFixed(1)}" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M${head}Z" fill="#fff"/></svg>`;
+  const kmh = v => Math.round(v) + '\u00a0km/h';
+  return `<div class="wind">${svg}<div><b>Wind letzte 24\u00a0h: aus ${dir8(w.dir)}</b>
+    <p>${cls}, Ø ${kmh(w.spd)}${w.gust != null ? ' · Böen bis ' + kmh(w.gust) : ''}${w.steady < .45 ? ' · wechselnd' : ''}</p>
+    ${strong ? `<p>Windabgewandt (Lee): ${DIR8[li]}-Hänge</p>` : ''}</div></div>`;
 }
 
 const observers = [];
@@ -660,6 +705,23 @@ function poster(k, src, sc){
   x.putImageData(img, 0, 0);
   return posterCache[key] = c;
 }
+// Vom 1. Dezember bis Heilige Drei Könige (6. Januar) steht statt des Gipfelkreuzes ein Christbaum
+const isXmas = (d = new Date()) => { const m = +fmtDate(d, {month: 'numeric'}), t = +fmtDate(d, {day: 'numeric'}); return m === 12 || (m === 1 && t <= 6); };
+const LIGHTS = [[0, -15.2, '#ffe27a'], [-1.6, -11.4, '#ff5a5a'], [1.7, -10.2, '#6fd0ff'], [-2.9, -7.6, '#7dff8a'], [0.4, -8.2, '#ffb3f0'],
+  [3.1, -6.6, '#ffd24a'], [-4.0, -4.2, '#6fd0ff'], [-1.0, -4.8, '#ff5a5a'], [2.2, -3.6, '#b38cff'], [4.6, -3.0, '#7dff8a']];
+function xmasTree(x, X, Y, u, host, dpr){
+  const tri = (w, y0, y1, col) => { x.fillStyle = col; x.beginPath(); x.moveTo(X, Y + y0 * u); x.lineTo(X + w * u, Y + y1 * u); x.lineTo(X - w * u, Y + y1 * u); x.closePath(); x.fill(); };
+  x.fillStyle = '#5a3b22'; x.fillRect(X - .9 * u, Y - 1.6 * u, 1.8 * u, 1.8 * u);
+  tri(5.8, -7.4, -1.4, '#1f6b3c'); tri(4.6, -10.6, -5.2, '#24804a'); tri(3.2, -14, -8.6, '#2c9656');
+  x.fillStyle = '#ffe27a'; x.beginPath(); for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5 - Math.PI / 2, r = (k % 2 ? 1 : 2.4) * u; x.lineTo(X + r * Math.cos(a), Y + (-15.2 * u) + r * Math.sin(a)); } x.closePath(); x.fill();
+  if (!host) { LIGHTS.slice(1).forEach(([lx, ly, c]) => { x.fillStyle = c; x.beginPath(); x.arc(X + lx * u, Y + ly * u, .75 * u, 0, 7); x.fill(); }); return; }
+  // Lichter auf der Startgrafik blinken (eigene Ebene über dem Bild)
+  let o = host.querySelector('.xmas'); if (!o) { o = document.createElement('div'); o.className = 'xmas'; host.appendChild(o); }
+  o.style.left = (X / dpr) + 'px'; o.style.top = (Y / dpr) + 'px';
+  o.innerHTML = '<svg viewBox="-8 -18 16 20" width="16" height="20" aria-hidden="true">' + LIGHTS.slice(1).map(([lx, ly, c], i) =>
+    `<circle cx="${lx}" cy="${ly}" r=".85" fill="${c}" style="animation-delay:${(i * .37 % 1.9).toFixed(2)}s"/>`).join('') +
+    '<circle cx="0" cy="-15.2" r="2.6" fill="#ffe27a" opacity=".35" class="glow"/></svg>';
+}
 async function paintPhoto(cv, view, sc, mode){
   const v = VIEW_IMG[view], meta = PHOTO[v.k]; if (!cv || !meta) return false;
   const src = await loadPhoto(v.k), pc = poster(v.k, src, sc);
@@ -679,7 +741,8 @@ async function paintPhoto(cv, view, sc, mode){
     g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.08, '#000'); g.addColorStop(.92, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'source-over'; }
   if (meta.cross && (mode === 'hero' || view === 'kampenwand')) {
     const X = dx + meta.cross[0] * dw, Y = dy + (meta.cross[1] * src.h - sy) * scale, u = dpr;
-    x.fillStyle = 'rgba(232,242,255,.95)'; x.fillRect(X - .6 * u, Y - 11 * u, 1.2 * u, 11 * u); x.fillRect(X - 3.2 * u, Y - 8.4 * u, 6.4 * u, 1.2 * u);
+    if (isXmas()) xmasTree(x, X, Y, u, mode === 'hero' ? cv.parentNode : null, dpr);
+    else { const o = mode === 'hero' && cv.parentNode.querySelector('.xmas'); if (o) o.remove(); x.fillStyle = 'rgba(232,242,255,.95)'; x.fillRect(X - .6 * u, Y - 11 * u, 1.2 * u, 11 * u); x.fillRect(X - 3.2 * u, Y - 8.4 * u, 6.4 * u, 1.2 * u); }
   }
   return true;
 }
@@ -723,8 +786,9 @@ const VAPID_PUBLIC = 'BJwcWgc4El3cr2aP8iXn2_7oab1XNbEBmesmba7nyTH1-kkKqAX7qCNpBf
 const b64u = s => { const b = atob((s + '='.repeat((4 - s.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)); };
 function showPushCode(code){
   const out = $('pushOut');
-  out.innerHTML = '<p>Fast fertig: Kopiere diesen Code und füge ihn bei GitHub in der Datei <b>push-subs.txt</b> als neue Zeile ein. Das ist pro Gerät einmal nötig.</p><textarea readonly rows="4" id="pushCode"></textarea><button class="btn ghost" id="copyBtn">Code kopieren</button>';
+  out.innerHTML = '<p>Fast fertig: Schick diesen Code an den, der die App betreut. Er trägt ihn einmal ein, danach kommen die Mitteilungen auf dieses Gerät.</p><textarea readonly rows="4" id="pushCode"></textarea><button class="btn ghost" id="copyBtn">Code kopieren</button>' + (navigator.share ? ' <button class="btn ghost" id="shareBtn">Code senden</button>' : '');
   $('pushCode').value = code;
+  if ($('shareBtn')) $('shareBtn').addEventListener('click', () => navigator.share({title: 'Neuschnee-App Push-Code', text: code}).catch(() => {}));
   $('copyBtn').addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(code); $('copyBtn').textContent = 'Kopiert ✓'; }
     catch(e) { const t = $('pushCode'); t.focus(); t.select(); $('copyBtn').textContent = 'Markiert, bitte kopieren'; }

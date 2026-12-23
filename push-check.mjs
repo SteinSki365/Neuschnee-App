@@ -77,9 +77,12 @@ async function compute(){
 }
 
 function readSubs(){
-  if (!fs.existsSync('push-subs.txt')) return [];
-  return fs.readFileSync('push-subs.txt', 'utf8').split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith('#'))
-    .map(l => { try { return JSON.parse(l); } catch { console.log('Zeile ist kein gültiger Code und wird übersprungen.'); return null; } }).filter(Boolean);
+  // Codes kommen aus dem GitHub-Secret PUSH_SUBS (eine Zeile pro Gerät); push-subs.txt nur noch als Altbestand
+  const txt = (process.env.PUSH_SUBS || '') + '\n' + (fs.existsSync('push-subs.txt') ? fs.readFileSync('push-subs.txt', 'utf8') : '');
+  const seen = new Set();
+  return txt.split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith('#'))
+    .map(l => { try { return JSON.parse(l); } catch { console.log('Zeile ist kein gültiger Code und wird übersprungen.'); return null; } })
+    .filter(s => s && s.endpoint && !seen.has(s.endpoint) && seen.add(s.endpoint));
 }
 
 async function send(subs, msg){
