@@ -19,7 +19,8 @@ const AREAS = [
     {n: 'Kampenwand', lat: 47.7553, lon: 12.3657, el: 1669}, {n: 'Hochries', lat: 47.7476, lon: 12.2491, el: 1569}, {n: 'Hochfelln', lat: 47.7626, lon: 12.5574, el: 1674}]},
   {id: 'steinplatte', name: 'Steinplatte', st: {names: ST_KITZ, w: .5}, berg: [{n: 'Steinplatte Bergstation', lat: 47.6100, lon: 12.5810, el: 1860}]},
   {id: 'hochfuegen', name: 'Hochfügen', st: {names: ['Penken', 'Tuxerjoch Schneestation'], w: .5}, berg: [{n: 'Waidoffen Bergstation', lat: 47.2500, lon: 11.8700, el: 2430}]},
-  {id: 'lofer', name: 'Lofer', st: {names: ST_KITZ, w: .5}, berg: [{n: 'Grubhörndl', lat: 47.5960, lon: 12.6500, el: 1747}]}
+  {id: 'lofer', name: 'Lofer', st: {names: ST_KITZ, w: .5}, berg: [{n: 'Grubhörndl', lat: 47.5960, lon: 12.6500, el: 1747}]},
+  {id: 'hofgastein', name: 'Bad Hofgastein', st: {names: [], w: 0}, berg: [{n: 'Schlossalm Kleine Scharte', lat: 47.1530, lon: 13.0640, el: 2050}]}
 ];
 const SETZUNG = 1.10;
 
