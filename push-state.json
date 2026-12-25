@@ -7,6 +7,14 @@
   "lofer|fallen|2026-12-24": 1798116962654,
   "steinplatte|fallen|2026-12-24": 1798116962654,
   "chiemgau|fallen|2026-12-24": 1798123885025,
-  "hochfuegen|fallen|2026-12-24": 1798130945470
+  "hochfuegen|fallen|2026-12-24": 1798130945470,
+  "steinplatte|fallen|2026-12-25": 1798182198246,
+  "lofer|fallen|2026-12-25": 1798182198246,
+  "hochfuegen|fallen|2026-12-25": 1798182198246,
+  "chiemgau|fallen|2026-12-25": 1798182198246,
+  "chiemgau|expected|2026-12-25": 1798182198314,
+  "steinplatte|expected|2026-12-25": 1798182198314,
+  "lofer|expected|2026-12-25": 1798182198314,
+  "hochfuegen|expected|2026-12-25": 1798182198314
  }
 }
