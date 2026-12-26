@@ -17,6 +17,11 @@
   "lofer|expected|2026-12-25": 1798182198314,
   "hochfuegen|expected|2026-12-25": 1798182198314,
   "hofgastein|fallen|2026-12-25": 1798203093614,
-  "hofgastein|expected|2026-12-25": 1798203093684
+  "hofgastein|expected|2026-12-25": 1798203093684,
+  "hofgastein|fallen|2026-12-26": 1798268086301,
+  "steinplatte|fallen|2026-12-26": 1798268086301,
+  "chiemgau|fallen|2026-12-26": 1798268086301,
+  "lofer|fallen|2026-12-26": 1798268086301,
+  "hochfuegen|fallen|2026-12-26": 1798268086301
  }
 }
